@@ -29,7 +29,9 @@ HeaderPanel::HeaderPanel (IRFxAudioProcessor& processor)
     {
         int id = presetManager.getItemIdForText(presetBox, presetName);
         if (id != 0)
-            presetBox.setSelectedId(id);
+        {
+            presetBox.setSelectedId(id, juce::dontSendNotification);
+        }
     }
 
 //    OUTPUT MONO/STEREO
