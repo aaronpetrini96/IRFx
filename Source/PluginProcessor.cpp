@@ -747,10 +747,15 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
             bool isSync = delaySyncParam->get();
             delayInstance.setSyncEnabled(isSync);
             if (isSync)
+            {
                 delayInstance.setSubdivision(delayNoteParam->getIndex());
+                if (auto* playHead  = getPlayHead())
+                    if (const auto position = playHead->getPosition())
+                        delayInstance.setHostBpm(position->getBpm().orFallback(120.0));
+            }
             else
                 delayInstance.setDelayTime(delayTimeParamSmoother.getCurrentValue());
-            delayInstance.setHostBpm(getPlayHead()->getPosition()->getBpm().orFallback(120.0));
+
             delayInstance.process(buffer, buffer.getNumSamples(), delayIsMono);
         }
 
