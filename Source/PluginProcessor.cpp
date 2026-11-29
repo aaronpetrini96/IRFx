@@ -372,12 +372,6 @@ void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     
     outputIsStereo = outputMonoStereoParam->getIndex() == 1;
     
-    if (deferredIR1File.existsAsFile())
-        loadIR1(deferredIR1File);
-
-    if (deferredIR2File.existsAsFile())
-        loadIR2(deferredIR2File);
-    
     irLoader1.prepare(spec);
     irLoader2.prepare(spec);
     
@@ -456,13 +450,6 @@ void IRFxAudioProcessor::loadIR1(const juce::File &irFile)
     if (!irFile.existsAsFile())
         return;
 
-    if (spec.sampleRate == 0)
-    {
-        deferredIR1File = irFile;
-        return;
-    }
-
-    
     irLoader1.load(irFile);
 }
 
@@ -475,12 +462,6 @@ void IRFxAudioProcessor::loadIR2(const juce::File& irFile)
     if (!irFile.existsAsFile())
         return;
 
-    if (spec.sampleRate == 0)
-    {
-        deferredIR2File = irFile;
-        return;
-    }
-    
     irLoader2.load(irFile);
 }
 
@@ -729,12 +710,17 @@ void IRFxAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
         juce::ValueTree state = juce::ValueTree::fromXml(*xml);
         apvts.replaceState(state);
 
-        // Just cache file path, don't try to load yet!
-        if (auto* ir1Path = apvts.state.getPropertyPointer("IR1FilePath"))
-            deferredIR1File = juce::File(*ir1Path);
-        
-        if (auto* ir2Path = apvts.state.getPropertyPointer("IR2FilePath"))
-            deferredIR2File = juce::File(*ir2Path);
+        const juce::File ir1File (apvts.state.getProperty("IR1FilePath").toString());
+        if (ir1File.existsAsFile())
+            loadIR1(ir1File);
+        else
+            irLoader1.unload();
+
+        const juce::File ir2File (apvts.state.getProperty("IR2FilePath").toString());
+        if (ir2File.existsAsFile())
+            loadIR2(ir2File);
+        else
+            irLoader2.unload();
         
         if (auto* presetNameProp = state.getPropertyPointer("CurrentPresetName"))
             currentPresetName = presetNameProp->toString(); // restore preset name

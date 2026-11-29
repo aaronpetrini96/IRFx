@@ -459,7 +459,6 @@ void IRFxAudioProcessorEditor::restoreLoadedIRFiles()
         if (file.existsAsFile())
         {
             loadedIRFile1 = std::make_unique<juce::File>(file);
-            audioProcessor.loadIR1(*loadedIRFile1);
             irLoader1Button.setButtonText(loadedIRFile1->getFileName());
             irLoader1Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white);
             ir1LevelSlider.setVisible(true);
@@ -473,7 +472,6 @@ void IRFxAudioProcessorEditor::restoreLoadedIRFiles()
         if (file.existsAsFile())
         {
             loadedIRFile2 = std::make_unique<juce::File>(file);
-            audioProcessor.loadIR2(*loadedIRFile2);
             irLoader2Button.setButtonText(loadedIRFile2->getFileName());
             irLoader2Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white);
             ir2LevelSlider.setVisible(true);

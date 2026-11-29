@@ -140,8 +140,6 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
     
     juce::File irFile1ToLoad;
     juce::File irFile2ToLoad;
-    juce::File deferredIR1File;
-    juce::File deferredIR2File;
     
     juce::String currentPresetName;
 
