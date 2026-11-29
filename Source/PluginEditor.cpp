@@ -88,11 +88,10 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
     }
     unloadIR1Button.onClick = [this]
     {
-        if(audioProcessor.isIR1Loaded)
+        if (audioProcessor.irLoader1.isLoaded())
         {
             loadedIRFile1 = nullptr;
-            audioProcessor.irLoader1->loadImpulseResponse(juce::AudioBuffer<float>(), audioProcessor.getSampleRate(), juce::dsp::Convolution::Stereo::yes, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
-            audioProcessor.isIR1Loaded = false;
+            audioProcessor.irLoader1.unload();
             audioProcessor.apvts.state.removeProperty("IR1FilePath", nullptr);
             irLoader1Button.setButtonText("Load IR1");
             irLoader1Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(0.5f));
@@ -102,11 +101,10 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
     };
     unloadIR2Button.onClick = [this]
     {
-        if (audioProcessor.isIR2Loaded)
+        if (audioProcessor.irLoader2.isLoaded())
         {
             loadedIRFile2 = nullptr;
-            audioProcessor.irLoader2->loadImpulseResponse(juce::AudioBuffer<float>(), audioProcessor.getSampleRate(), juce::dsp::Convolution::Stereo::yes, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
-            audioProcessor.isIR2Loaded = false;
+            audioProcessor.irLoader2.unload();
             audioProcessor.apvts.state.removeProperty("IR2FilePath", nullptr);
             irLoader2Button.setButtonText("Load IR2");
             irLoader2Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(0.5f));
@@ -126,11 +124,11 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
     }
     muteIR1Button.onClick = [this]
     {
-        audioProcessor.isIR1Muted = !audioProcessor.isIR1Muted;
+        audioProcessor.irLoader1.setMuted(! audioProcessor.irLoader1.isMuted());
     };
     muteIR2Button.onClick = [this]
     {
-        audioProcessor.isIR2Muted = !audioProcessor.isIR2Muted;
+        audioProcessor.irLoader2.setMuted(! audioProcessor.irLoader2.isMuted());
     };
 
 

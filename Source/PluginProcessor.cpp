@@ -378,12 +378,8 @@ void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     if (deferredIR2File.existsAsFile())
         loadIR2(deferredIR2File);
     
-    irLoader1 = std::make_unique<juce::dsp::Convolution>();
-    irLoader2 = std::make_unique<juce::dsp::Convolution>();
-    irLoader1->reset();
-    irLoader2->reset();
-    irLoader1->prepare(spec);
-    irLoader2->prepare(spec);
+    irLoader1.prepare(spec);
+    irLoader2.prepare(spec);
     
     spec.numChannels = getTotalNumOutputChannels();
     inputGain.prepare(spec);
@@ -467,19 +463,7 @@ void IRFxAudioProcessor::loadIR1(const juce::File &irFile)
     }
 
     
-    auto newIR = std::make_unique<juce::dsp::Convolution>();
-    newIR->loadImpulseResponse(irFile,
-                               juce::dsp::Convolution::Stereo::yes,
-                               juce::dsp::Convolution::Trim::yes,
-                               0,
-                               juce::dsp::Convolution::Normalise::yes);
-    
-    // Prepare it here with the cached spec
-    newIR->prepare(spec);
-    
-    pendingIR1 = std::move(newIR);
-    ir1PendingUpdate.store(true);
-    isIR1Loaded = true;
+    irLoader1.load(irFile);
 }
 
 
@@ -497,18 +481,7 @@ void IRFxAudioProcessor::loadIR2(const juce::File& irFile)
         return;
     }
     
-    auto newIR = std::make_unique<juce::dsp::Convolution>();
-    newIR->loadImpulseResponse(irFile,
-                               juce::dsp::Convolution::Stereo::yes,
-                               juce::dsp::Convolution::Trim::yes,
-                               0,
-                               juce::dsp::Convolution::Normalise::yes);
-
-    newIR->prepare(spec);
-
-    pendingIR2 = std::move(newIR);
-    ir2PendingUpdate.store(true);
-    isIR2Loaded = true;
+    irLoader2.load(irFile);
 }
 
 
@@ -587,24 +560,18 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         {
             
             // Evaluate effective loading states after mute
-            const bool useIR1 = isIR1Loaded && !isIR1Muted;
-            const bool useIR2 = isIR2Loaded && !isIR2Muted;
+            const bool useIR1 = irLoader1.isLoaded() && ! irLoader1.isMuted();
+            const bool useIR2 = irLoader2.isLoaded() && ! irLoader2.isMuted();
 
             if (useIR1 && useIR2)
             {
-                if (ir1PendingUpdate.exchange(false))
-                    irLoader1 = std::move(pendingIR1);
-                if (ir2PendingUpdate.exchange(false))
-                    irLoader2 = std::move(pendingIR2);
                 
                 tempBuffer.makeCopyOf(buffer, true);
                 
                 buffer.applyGain(juce::Decibels::decibelsToGain(ir1LevelParamSmoother.getCurrentValue()));
                 tempBuffer.applyGain(juce::Decibels::decibelsToGain(ir2LevelParamSmoother.getCurrentValue()));
-                juce::dsp::AudioBlock<float> block1(buffer);
-                juce::dsp::AudioBlock<float> block2(tempBuffer);
-                irLoader1->process(juce::dsp::ProcessContextReplacing<float>(block1));
-                irLoader2->process(juce::dsp::ProcessContextReplacing<float>(block2));
+                irLoader1.process(buffer);
+                irLoader2.process(tempBuffer);
                 
                 if (outputIsStereo)
                 {
@@ -624,11 +591,8 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
             }
             else if (useIR1)
             {
-                if (ir1PendingUpdate.exchange(false))
-                    irLoader1 = std::move(pendingIR1);
                 buffer.applyGain(juce::Decibels::decibelsToGain(ir1LevelParamSmoother.getCurrentValue()));
-                juce::dsp::AudioBlock<float> block(buffer);
-                irLoader1->process(juce::dsp::ProcessContextReplacing<float>(block));
+                irLoader1.process(buffer);
                 
                 if (outputIsStereo)
                 {
@@ -643,11 +607,8 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
             }
             else if (useIR2)
             {
-                if (ir2PendingUpdate.exchange(false))
-                    irLoader2 = std::move(pendingIR2);
                 buffer.applyGain(juce::Decibels::decibelsToGain(ir2LevelParamSmoother.getCurrentValue()));
-                juce::dsp::AudioBlock<float> block(buffer);
-                irLoader2->process(juce::dsp::ProcessContextReplacing<float>(block));
+                irLoader2.process(buffer);
                 
                 if (outputIsStereo)
                 {
@@ -660,7 +621,7 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 
                 buffer.applyGain(juce::Decibels::decibelsToGain(9.f));
             }
-            else if (isIR1Muted && isIR2Muted)
+            else if (irLoader1.isMuted() && irLoader2.isMuted())
             {
                 buffer.applyGain(juce::Decibels::decibelsToGain(-100.f));
                 return;

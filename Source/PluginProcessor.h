@@ -13,6 +13,7 @@
 #include "DSP/Saturation.h"
 #include "DSP/DelayProcessor.h"
 #include "DSP/EqualPowerPan.h"
+#include "DSP/IRLoader.h"
 
 //==============================================================================
 /**
@@ -60,8 +61,6 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
     
     void loadIR1(const juce::File&);
     void loadIR2(const juce::File&);
-    bool isIR1Loaded {false}, isIR2Loaded {false};
-    bool isIR1Muted {false}, isIR2Muted {false};
     
     void updateParams();
     
@@ -132,19 +131,15 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
     //=======================
     
     juce::dsp::ProcessSpec spec;
-    std::unique_ptr<juce::dsp::Convolution> irLoader1, irLoader2;
+    IRLoader irLoader1, irLoader2;
     
     std::atomic<bool> clipFlagIn { false };
     std::atomic<bool> clipFlagOut { false };
     std::atomic<float> inputLevelLeft { 0.f }, inputLevelRight { 0.f };
     std::atomic<float> outputLevelLeft { 0.f }, outputLevelRight { 0.f };
     
-    std::atomic<bool> ir1PendingUpdate { false };
     juce::File irFile1ToLoad;
-    std::unique_ptr<juce::dsp::Convolution> pendingIR1;
-    std::atomic<bool> ir2PendingUpdate { false };
     juce::File irFile2ToLoad;
-    std::unique_ptr<juce::dsp::Convolution> pendingIR2;
     juce::File deferredIR1File;
     juce::File deferredIR2File;
     
