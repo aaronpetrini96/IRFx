@@ -19,7 +19,6 @@ public:
     PresetManager(IRFxAudioProcessor& processor, juce::ComboBox& presetBox);
     
     void savePreset();
-    void loadPreset();
     void presetSelected();
     void refreshPresetList();
     int getItemIdForText(const juce::ComboBox&, const juce::String&);

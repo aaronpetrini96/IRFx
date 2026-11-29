@@ -39,16 +39,6 @@ void PresetManager::savePreset()
     });
 }
 
-void PresetManager::loadPreset()
-{
-    juce::FileChooser chooser ("Load Preset", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.xml");
-
-    auto file = chooser.getResult();
-    audioProcessor.loadPreset (file);  // Calls your processor’s loadPreset
-    
-    applyPresetSelection(file.getFileNameWithoutExtension());
-}
-
 void PresetManager::presetSelected()
 {
     auto selectedId = presetBox.getSelectedId();

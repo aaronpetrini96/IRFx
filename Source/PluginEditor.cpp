@@ -17,6 +17,7 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
 
 //    HEADER
     addAndMakeVisible(headerPanel);
+    headerPanel.onPresetSelected = [this] { restoreLoadedIRFiles(); };
 
 //    IN-OUT GAIN
     addAndMakeVisible(inputGainSlider);
@@ -452,6 +453,15 @@ void IRFxAudioProcessorEditor::loadIRFile(int irIndex)
 
 void IRFxAudioProcessorEditor::restoreLoadedIRFiles()
 {
+    loadedIRFile1.reset();
+    loadedIRFile2.reset();
+    irLoader1Button.setButtonText("Load IR1");
+    irLoader2Button.setButtonText("Load IR2");
+    irLoader1Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(0.5f));
+    irLoader2Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(0.5f));
+    ir1LevelSlider.setVisible(false);
+    ir2LevelSlider.setVisible(false);
+
     auto ir1Path = audioProcessor.apvts.state.getProperty("IR1FilePath", "").toString();
     if (ir1Path.isNotEmpty())
     {

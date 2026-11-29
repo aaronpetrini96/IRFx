@@ -144,6 +144,7 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
     juce::String currentPresetName;
 
 private:
+    void restoreIRsFromState();
     
     bool outputIsStereo {false};
     juce::AudioBuffer<float> tempBuffer;

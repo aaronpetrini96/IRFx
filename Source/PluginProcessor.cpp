@@ -702,6 +702,22 @@ void IRFxAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 }
 
 
+void IRFxAudioProcessor::restoreIRsFromState()
+{
+    const juce::File ir1File (apvts.state.getProperty("IR1FilePath").toString());
+    if (ir1File.existsAsFile())
+        loadIR1(ir1File);
+    else
+        irLoader1.unload();
+
+    const juce::File ir2File (apvts.state.getProperty("IR2FilePath").toString());
+    if (ir2File.existsAsFile())
+        loadIR2(ir2File);
+    else
+        irLoader2.unload();
+}
+
+
 void IRFxAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary(data, sizeInBytes));
@@ -710,17 +726,7 @@ void IRFxAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
         juce::ValueTree state = juce::ValueTree::fromXml(*xml);
         apvts.replaceState(state);
 
-        const juce::File ir1File (apvts.state.getProperty("IR1FilePath").toString());
-        if (ir1File.existsAsFile())
-            loadIR1(ir1File);
-        else
-            irLoader1.unload();
-
-        const juce::File ir2File (apvts.state.getProperty("IR2FilePath").toString());
-        if (ir2File.existsAsFile())
-            loadIR2(ir2File);
-        else
-            irLoader2.unload();
+        restoreIRsFromState();
         
         if (auto* presetNameProp = state.getPropertyPointer("CurrentPresetName"))
             currentPresetName = presetNameProp->toString(); // restore preset name
@@ -743,6 +749,7 @@ void IRFxAudioProcessor::loadPreset(const juce::File& file)
         if (auto* presetNameProp = state.getPropertyPointer("CurrentPresetName"))
             currentPresetName = presetNameProp->toString(); // restore preset name
         apvts.replaceState(state);
+        restoreIRsFromState();
         updateParams();
     }
 }

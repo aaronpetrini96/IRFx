@@ -20,6 +20,8 @@ HeaderPanel::HeaderPanel (IRFxAudioProcessor& processor)
     presetBox.onChange = [this]()
     {
         presetManager.presetSelected();
+        if (onPresetSelected)
+            onPresetSelected();
     };
     presetManager.refreshPresetList();
     auto presetName = audioProcessor.getCurrentPresetName();
