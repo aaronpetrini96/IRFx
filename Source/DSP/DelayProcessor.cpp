@@ -125,18 +125,12 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
         }
         else
         {
-            //Stereo
-            // Wet output alternates left/right on each repeat
-//            wetL = delayedR * mix;  // Use delayed RIGHT for LEFT output
-//            wetR = delayedL * mix;  // Use delayed LEFT for RIGHT output
-            wetL = -delayedR * mix * 0.707f; //flip phase
+            wetL = delayedR * mix * 0.707f;
             wetR = delayedL * mix * 0.707f;
 
-
-            // Cross-feedback: left gets right's delayed + input, right gets left's
-            float feedbackSampleL = 0.5f * (inputSampleL + inputSampleR) + delayedR * feedback;
-            float feedbackSampleR = 0.5f * (inputSampleL + inputSampleR) + delayedL * feedback;
-
+            const float monoInput = 0.5f * (inputSampleL + inputSampleR);
+            float feedbackSampleL = delayedR * feedback;
+            float feedbackSampleR = monoInput + delayedL * feedback;
 
             if (this->mode == Mode::Tape)
             {
