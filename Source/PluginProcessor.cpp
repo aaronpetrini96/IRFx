@@ -143,6 +143,27 @@ IRFxAudioProcessor::IRFxAudioProcessor()
     };
     
     initCachedParams<juce::AudioParameterChoice*>(choiceParams, choiceNameFuncs);
+
+    smootherBindings =
+    {
+        {lowCutFreqParam, &lowCutFreqParamSmoother},
+        {highCutFreqParam, &highCutFreqParamSmoother},
+        {ir1LevelParam, &ir1LevelParamSmoother},
+        {ir2LevelParam, &ir2LevelParamSmoother},
+        {ir1PanParam, &ir1PanParamSmoother},
+        {ir2PanParam, &ir2PanParamSmoother},
+        {lowEQGainParam, &lowEQGainParamSmoother},
+        {midEQGainParam, &midEQGainParamSmoother},
+        {midEQFreqParam, &midEQFreqParamSmoother},
+        {highEQGainParam, &highEQGainParamSmoother},
+        {saturationDriveParam, &saturationDriveParamSmoother},
+        {saturationMixParam, &saturationMixParamSmoother},
+        {delayMixParam, &delayMixParamSmoother},
+        {delayFeedbackParam, &delayFeedbackParamSmoother},
+        {delayTimeParam, &delayTimeParamSmoother},
+        {inputGainParam, &inputGainParamSmoother},
+        {outputGainParam, &outputGainParamSmoother},
+    };
     
 }
 
@@ -304,19 +325,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
 void IRFxAudioProcessor::updateParams()
 {
     auto sampleRate = getSampleRate();
-    using Coefficients = juce::dsp::IIR::Coefficients<float>;
+    using ArrayCoefficients = juce::dsp::IIR::ArrayCoefficients<float>;
     
 //    IR LOADER
-    auto lowCutCoefficients = Coefficients::makeHighPass(sampleRate, lowCutFreqParamSmoother.getCurrentValue());
-    auto highCutCoefficients = Coefficients::makeLowPass(sampleRate, highCutFreqParamSmoother.getCurrentValue());
+    auto lowCutCoefficients = ArrayCoefficients::makeHighPass(sampleRate, lowCutFreqParamSmoother.getCurrentValue());
+    auto highCutCoefficients = ArrayCoefficients::makeLowPass(sampleRate, highCutFreqParamSmoother.getCurrentValue());
 
     for (auto& chain : irEQMonoChainArray)
     {
         auto& lowCut = chain.template get<0>();
         auto& highCut = chain.template get<1>();
         
-        *lowCut.coefficients = *lowCutCoefficients;
-        *highCut.coefficients = *highCutCoefficients;
+        *lowCut.coefficients = lowCutCoefficients;
+        *highCut.coefficients = highCutCoefficients;
     }
     
 //    EQ STACK
@@ -325,10 +346,10 @@ void IRFxAudioProcessor::updateParams()
     midPeakFreq = midEQFreqParamSmoother.getCurrentValue();
     highShelfGain = juce::Decibels::decibelsToGain(highEQGainParamSmoother.getCurrentValue());
     
-    auto lowEQCoefficients = Coefficients::makeLowShelf(sampleRate, 110.f, 0.707f, lowShelfGain);
+    auto lowEQCoefficients = ArrayCoefficients::makeLowShelf(sampleRate, 110.f, 0.707f, lowShelfGain);
     
-    auto midEQCoefficients = Coefficients::makePeakFilter(sampleRate, midPeakFreq, 1.f, midPeakGain);
-    auto highEQCoefficients = Coefficients::makeHighShelf(sampleRate, 4500.f, 0.707f, highShelfGain);
+    auto midEQCoefficients = ArrayCoefficients::makePeakFilter(sampleRate, midPeakFreq, 1.f, midPeakGain);
+    auto highEQCoefficients = ArrayCoefficients::makeHighShelf(sampleRate, 4500.f, 0.707f, highShelfGain);
     
     for (auto& chain : toneStackMonoChainAray)
     {
@@ -336,9 +357,9 @@ void IRFxAudioProcessor::updateParams()
         auto& midPeak = chain.template get<1>();
         auto& highShelf = chain.template get<2>();
         
-        *lowShelf.coefficients = *lowEQCoefficients;
-        *midPeak.coefficients = *midEQCoefficients;
-        *highShelf.coefficients = *highEQCoefficients;
+        *lowShelf.coefficients = lowEQCoefficients;
+        *midPeak.coefficients = midEQCoefficients;
+        *highShelf.coefficients = highEQCoefficients;
     }
 }
 //==============================================================================
@@ -388,7 +409,9 @@ void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     
     delayInstance.prepare(sampleRate, samplesPerBlock, getTotalNumOutputChannels());
     
-    for(auto smoother : getSmoothers())
+    tempBuffer.setSize(getTotalNumOutputChannels(), samplesPerBlock);
+
+    for (auto [param, smoother] : smootherBindings)
         smoother->reset(sampleRate, 0.05);
     
     updateSmootherFromParams(1, SmootherUpdateMode::initialize);
@@ -397,35 +420,8 @@ void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 
 void IRFxAudioProcessor::updateSmootherFromParams(int numSamplesToSkip, SmootherUpdateMode init)
 {
-    auto paramsNeedingSmoothing = std::vector
+    for (auto [param, smoother] : smootherBindings)
     {
-        lowCutFreqParam,
-        highCutFreqParam,
-        ir1LevelParam,
-        ir2LevelParam,
-        ir1PanParam,
-        ir2PanParam,
-        lowEQGainParam,
-        midEQGainParam,
-        midEQFreqParam,
-        highEQGainParam,
-        saturationDriveParam,
-        saturationMixParam,
-        delayMixParam,
-        delayFeedbackParam,
-        delayTimeParam,
-        inputGainParam,
-        outputGainParam,
-    };
-    
-    auto smoothers = getSmoothers();
-    jassert(smoothers.size() == paramsNeedingSmoothing.size());
-    
-    for (size_t i = 0; i < smoothers.size(); ++i)
-    {
-        auto smoother = smoothers[i];
-        auto param = paramsNeedingSmoothing [i];
-        
         if (init == SmootherUpdateMode::initialize)
             smoother->setCurrentAndTargetValue(param->get());
         else
@@ -433,32 +429,6 @@ void IRFxAudioProcessor::updateSmootherFromParams(int numSamplesToSkip, Smoother
         
         smoother->skip(numSamplesToSkip);
     }
-}
-
-std::vector<juce::SmoothedValue<float>*> IRFxAudioProcessor::getSmoothers()
-{
-    auto smoothers = std::vector
-    {
-        &lowCutFreqParamSmoother,
-        &highCutFreqParamSmoother,
-        &ir1LevelParamSmoother,
-        &ir2LevelParamSmoother,
-        &ir1PanParamSmoother,
-        &ir2PanParamSmoother,
-        &lowEQGainParamSmoother,
-        &midEQGainParamSmoother,
-        &midEQFreqParamSmoother,
-        &highEQGainParamSmoother,
-        &saturationDriveParamSmoother,
-        &saturationMixParamSmoother,
-        &delayMixParamSmoother,
-        &delayFeedbackParamSmoother,
-        &delayTimeParamSmoother,
-        &inputGainParamSmoother,
-        &outputGainParamSmoother,
-    };
-    
-    return smoothers;
 }
 
 void IRFxAudioProcessor::releaseResources()
@@ -627,8 +597,6 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
                 if (ir2PendingUpdate.exchange(false))
                     irLoader2 = std::move(pendingIR2);
                 
-                juce::AudioBuffer<float> tempBuffer;
-                tempBuffer.setSize(buffer.getNumChannels(), buffer.getNumSamples());
                 tempBuffer.makeCopyOf(buffer, true);
                 
                 buffer.applyGain(juce::Decibels::decibelsToGain(ir1LevelParamSmoother.getCurrentValue()));

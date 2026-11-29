@@ -153,6 +153,7 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
 private:
     
     bool outputIsStereo {false};
+    juce::AudioBuffer<float> tempBuffer;
 
     juce::dsp::Gain<float> inputGain, outputGain;
     juce::dsp::Gain<float> gain;
@@ -194,7 +195,7 @@ private:
     }
     
     
-    std::vector<juce::SmoothedValue<float>*> getSmoothers();
+    std::vector<std::pair<juce::AudioParameterFloat*, juce::SmoothedValue<float>*>> smootherBindings;
     
     enum class SmootherUpdateMode
     {
