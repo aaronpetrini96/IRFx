@@ -153,15 +153,6 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
             rightChannelData[i] = dryR + wetR;
         
         localWritePos = (localWritePos + 1) % bufferSize;
-        // Toggle output channel every time we cross the delay boundary
-        // This means each delay repeat alternates channel output
-        
-        static int lastDelayReadPos = -1;
-        if (delayReadPos != lastDelayReadPos)
-        {
-            outputToLeft = !outputToLeft;
-            lastDelayReadPos = delayReadPos;
-        }
     }
 
     writePosition = (writePosition + numSamples) % bufferSize;
