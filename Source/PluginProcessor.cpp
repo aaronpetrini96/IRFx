@@ -750,7 +750,6 @@ void IRFxAudioProcessor::loadPreset(const juce::File& file)
             currentPresetName = presetNameProp->toString(); // restore preset name
         apvts.replaceState(state);
         restoreIRsFromState();
-        updateParams();
     }
 }
 
