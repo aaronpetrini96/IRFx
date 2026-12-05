@@ -34,7 +34,7 @@ private:
 
     juce::ComboBox outputMonoStereoBox;
     juce::DrawableButton resizeButton {"Resize UI", juce::DrawableButton::ImageFitted};
-    BypassButton generalBypassButton {"General Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getGeneralBypassName(), versionHint)};
+    BypassButton generalBypassButton {"General Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getGeneralBypassNames().id, versionHint)};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HeaderPanel)
 };

@@ -2,83 +2,52 @@
 
 #include <JuceHeader.h>
 
-// This namespace holds ALL parameter ID strings in one place
 namespace ParamNames
 {
+    struct ParamName
+    {
+        juce::String id;
+        juce::String name;
+    };
+
     // === IR Loader ===
-    inline juce::String getIRBypassName()     { return "IRBypass"; }
-    inline juce::String getIRLowCutName()     { return "IRLowCut"; }
-    inline juce::String getIRHighCutName()    { return "IRHighCut"; }
-    inline juce::String getIR1LevelName()    { return "IR1Level"; }
-    inline juce::String getIR2LevelName()    { return "IR2Level"; }
-    inline juce::String getIR1PanName()     {return "IR1Pan";}
-    inline juce::String getIR2PanName()     {return "IR2Pan";}
+    inline ParamName getIRBypassNames() { return {"IRBypass", "IR Bypass"}; }
+    inline ParamName getIRLowCutNames() { return {"IRLowCut", "IR Low Cut"}; }
+    inline ParamName getIRHighCutNames() { return {"IRHighCut", "IR High Cut"}; }
+    inline ParamName getIR1LevelNames() { return {"IR1Level", "IR1 Level"}; }
+    inline ParamName getIR2LevelNames() { return {"IR2Level", "IR2 Level"}; }
+    inline ParamName getIR1PanNames() { return {"IR1Pan", "IR1 Pan"}; }
+    inline ParamName getIR2PanNames() { return {"IR2Pan", "IR2 Pan"}; }
+    inline ParamName getIR1MuteNames() { return {"IR1Mute", "IR1 Mute"}; }
+    inline ParamName getIR2MuteNames() { return {"IR2Mute", "IR2 Mute"}; }
 
-    // === EQ ===
-    inline juce::String getEQBypassName()     { return "EQBypass"; }
-    inline juce::String getEQLowGainName()    { return "EQLowGain"; }
-    inline juce::String getEQMidGainName()    { return "EQMidGain"; }
-    inline juce::String getEQMidFreqName()    { return "EQMidFreq"; }
-    inline juce::String getEQHighGainName()   { return "EQHighGain"; }
+    // === Tone Stack ===
+    inline ParamName getEQBypassNames() { return {"EQBypass", "Tone Stack Bypass"}; }
+    inline ParamName getEQLowGainNames() { return {"EQLowGain", "Bass"}; }
+    inline ParamName getEQMidGainNames() { return {"EQMidGain", "Mid"}; }
+    inline ParamName getEQMidFreqNames() { return {"EQMidFreq", "Mid Freq"}; }
+    inline ParamName getEQHighGainNames() { return {"EQHighGain", "Treble"}; }
 
-    // === Distortion ===
-    inline juce::String getDistBypassName()   { return "DistBypass"; }
-    inline juce::String getDistDriveName() {return "DistDrive";}
-    inline juce::String getDistMixName() {return "DistMix";}
-    inline juce::String getDistModeName() {return "DistMode";}
+    // === Saturation ===
+    inline ParamName getDistBypassNames() { return {"DistBypass", "Saturation Bypass"}; }
+    inline ParamName getDistDriveNames() { return {"DistDrive", "Drive"}; }
+    inline ParamName getDistMixNames() { return {"DistMix", "Saturation Mix"}; }
+    inline ParamName getDistModeNames() { return {"DistMode", "Saturation Mode"}; }
 
     // === Delay ===
-    inline juce::String getDelayBypassName()  { return "DelayBypass"; }
-    inline juce::String getDelayMixName() {return "DelayMix";}
-    inline juce::String getDelayFeedbackName() {return "DelayFeedback";}
-    inline juce::String getDelayTimeName() {return "DelayTime";}
-    inline juce::String getDelayModeName() {return "DelayMode";}
-    inline juce::String getDelaySyncName() {return "DelaySync";}
-    inline juce::String getDelayNoteName() {return "DelayNote";}
-
+    inline ParamName getDelayBypassNames() { return {"DelayBypass", "Delay Bypass"}; }
+    inline ParamName getDelayMixNames() { return {"DelayMix", "Delay Mix"}; }
+    inline ParamName getDelayFeedbackNames() { return {"DelayFeedback", "Delay Feedback"}; }
+    inline ParamName getDelayTimeNames() { return {"DelayTime", "Delay Time"}; }
+    inline ParamName getDelayModeNames() { return {"DelayMode", "Delay Mode"}; }
+    inline ParamName getDelaySyncNames() { return {"DelaySync", "Delay Sync"}; }
+    inline ParamName getDelayNoteNames() { return {"DelayNote", "Delay Note"}; }
 
     // === In & Out Gain ===
-    inline juce::String getInGainName() {return "InGain";}
-    inline juce::String getOutGainName() {return "OutGain";}
-    
+    inline ParamName getInGainNames() { return {"InGain", "Input Gain"}; }
+    inline ParamName getOutGainNames() { return {"OutGain", "Output Gain"}; }
+
     // === General ===
-    inline juce::String getGeneralBypassName()  { return "PluginBypass"; }
-    inline juce::String getOutputMonoStereoName() {return "OutputMonoStereo";}
-
-
-
-    // === If you need to loop over all IDs ===
-    // Example: an array of all IDs for simpler iteration
-    inline const juce::StringArray getAllIDs()
-    {
-        return {
-            getIRBypassName(),
-            getIRLowCutName(),
-            getIRHighCutName(),
-            getIR1LevelName(),
-            getIR2LevelName(),
-            getIR1PanName(),
-            getIR2PanName(),
-            getEQBypassName(),
-            getEQLowGainName(),
-            getEQMidGainName(),
-            getEQMidFreqName(),
-            getEQHighGainName(),
-            getDistBypassName(),
-            getDistDriveName(),
-            getDistMixName(),
-            getDistModeName(),
-            getDelayBypassName(),
-            getDelayMixName(),
-            getDelayFeedbackName(),
-            getDelayTimeName(),
-            getDelayModeName(),
-            getDelaySyncName(),
-            getDelayNoteName(),
-            getInGainName(),
-            getOutGainName(),
-            getGeneralBypassName(),
-            getOutputMonoStereoName(),
-        };
-    }
+    inline ParamName getGeneralBypassNames() { return {"PluginBypass", "Plugin Bypass"}; }
+    inline ParamName getOutputMonoStereoNames() { return {"OutputMonoStereo", "Output Mode"}; }
 }

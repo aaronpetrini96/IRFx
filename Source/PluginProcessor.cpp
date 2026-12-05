@@ -23,126 +23,45 @@ IRFxAudioProcessor::IRFxAudioProcessor()
 #endif
 {
 
-//============ FLOAT PARAMS ============
-    auto floatParams = std::array
-    {
+//============ PARAMETERS ============
 //        IR LOADER
-        &lowCutFreqParam,
-        &highCutFreqParam,
-        &ir1LevelParam,
-        &ir2LevelParam,
-        &ir1PanParam,
-        &ir2PanParam,
-        
-//        EQ
-        &lowEQGainParam,
-        &midEQGainParam,
-        &midEQFreqParam,
-        &highEQGainParam,
-        
-//        SAT
-        &saturationDriveParam,
-        &saturationMixParam,
-        
-//        DELAY
-        &delayMixParam,
-        &delayFeedbackParam,
-        &delayTimeParam,
+    irLoaderBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getIRBypassNames().id);
+    lowCutFreqParam = getParam<juce::AudioParameterFloat>(ParamNames::getIRLowCutNames().id);
+    highCutFreqParam = getParam<juce::AudioParameterFloat>(ParamNames::getIRHighCutNames().id);
+    ir1LevelParam = getParam<juce::AudioParameterFloat>(ParamNames::getIR1LevelNames().id);
+    ir2LevelParam = getParam<juce::AudioParameterFloat>(ParamNames::getIR2LevelNames().id);
+    ir1PanParam = getParam<juce::AudioParameterFloat>(ParamNames::getIR1PanNames().id);
+    ir2PanParam = getParam<juce::AudioParameterFloat>(ParamNames::getIR2PanNames().id);
 
-        
-//        IN-OUT GAIN
-        &inputGainParam,
-        &outputGainParam,
-    };
-    
-    auto floatNameFuncs = std::array
-    {
-        //        IR LOADER
-        &ParamNames::getIRLowCutName,
-        &ParamNames::getIRHighCutName,
-        &ParamNames::getIR1LevelName,
-        &ParamNames::getIR2LevelName,
-        &ParamNames::getIR1PanName,
-        &ParamNames::getIR2PanName,
-        
-        //        EQ
-        &ParamNames::getEQLowGainName,
-        &ParamNames::getEQMidGainName,
-        &ParamNames::getEQMidFreqName,
-        &ParamNames::getEQHighGainName,
-        
-        //        SAT
-        &ParamNames::getDistDriveName,
-        &ParamNames::getDistMixName,
-        
-        //        DELAY
-        &ParamNames::getDelayMixName,
-        &ParamNames::getDelayFeedbackName,
-        &ParamNames::getDelayTimeName,
-        
-        //        IN-OUT GAIN
-        &ParamNames::getInGainName,
-        &ParamNames::getOutGainName,
-    };
-    
-    initCachedParams<juce::AudioParameterFloat*>(floatParams, floatNameFuncs);
-    
-    
-    //============ BOOL PARAMS ============
-    auto boolParams = std::array
-    {
-        //        IR LOADER
-        &irLoaderBypassParam,
-        //        EQ
-        &eqBypassParam,
-        //        SAT
-        &saturationBypassParam,
-        //        DELAY
-        &delayBypassParam,
-        &delaySyncParam,
-        
-        &pluginBypassParam,
-    };
-    
-    auto boolNameFuncs = std::array
-    {
-        //        IR LOADER
-        &ParamNames::getIRBypassName,
-        //        EQ
-        &ParamNames::getEQBypassName,
-        
-        //        SAT
-        &ParamNames::getDistBypassName,
-        //        DELAY
-        &ParamNames::getDelayBypassName,
-        &ParamNames::getDelaySyncName,
-        
-        &ParamNames::getGeneralBypassName,
-    };
-    
-    initCachedParams<juce::AudioParameterBool*>(boolParams, boolNameFuncs);
-    
-    //============ CHOICE PARAMS ============
-    auto choiceParams = std::array
-    {
-//        DIST
-        &saturationModeParam,
+//        TONE STACK
+    eqBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getEQBypassNames().id);
+    lowEQGainParam = getParam<juce::AudioParameterFloat>(ParamNames::getEQLowGainNames().id);
+    midEQGainParam = getParam<juce::AudioParameterFloat>(ParamNames::getEQMidGainNames().id);
+    midEQFreqParam = getParam<juce::AudioParameterFloat>(ParamNames::getEQMidFreqNames().id);
+    highEQGainParam = getParam<juce::AudioParameterFloat>(ParamNames::getEQHighGainNames().id);
+
+//        SATURATION
+    saturationBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getDistBypassNames().id);
+    saturationDriveParam = getParam<juce::AudioParameterFloat>(ParamNames::getDistDriveNames().id);
+    saturationMixParam = getParam<juce::AudioParameterFloat>(ParamNames::getDistMixNames().id);
+    saturationModeParam = getParam<juce::AudioParameterChoice>(ParamNames::getDistModeNames().id);
+
 //        DELAY
-        &delayModeParam,
-        &delayNoteParam,
-        
-        &outputMonoStereoParam,
-    };
-    
-    auto choiceNameFuncs = std::array
-    {
-        &ParamNames::getDistModeName,
-        &ParamNames::getDelayModeName,
-        &ParamNames::getDelayNoteName,
-        &ParamNames::getOutputMonoStereoName,
-    };
-    
-    initCachedParams<juce::AudioParameterChoice*>(choiceParams, choiceNameFuncs);
+    delayBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getDelayBypassNames().id);
+    delayMixParam = getParam<juce::AudioParameterFloat>(ParamNames::getDelayMixNames().id);
+    delayFeedbackParam = getParam<juce::AudioParameterFloat>(ParamNames::getDelayFeedbackNames().id);
+    delayTimeParam = getParam<juce::AudioParameterFloat>(ParamNames::getDelayTimeNames().id);
+    delayModeParam = getParam<juce::AudioParameterChoice>(ParamNames::getDelayModeNames().id);
+    delaySyncParam = getParam<juce::AudioParameterBool>(ParamNames::getDelaySyncNames().id);
+    delayNoteParam = getParam<juce::AudioParameterChoice>(ParamNames::getDelayNoteNames().id);
+
+//        IN-OUT GAIN
+    inputGainParam = getParam<juce::AudioParameterFloat>(ParamNames::getInGainNames().id);
+    outputGainParam = getParam<juce::AudioParameterFloat>(ParamNames::getOutGainNames().id);
+
+//        GENERAL
+    pluginBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getGeneralBypassNames().id);
+    outputMonoStereoParam = getParam<juce::AudioParameterChoice>(ParamNames::getOutputMonoStereoNames().id);
 
     smootherBindings =
     {
@@ -240,83 +159,83 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
     const int versionHint = 1;
     
 //    IR Loader
-    auto name = ParamNames::getIRBypassName();
-    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(name, versionHint), name, false));
-    name = ParamNames::getIRLowCutName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(20.f, 1000.f, 1.f, 0.8f), 20.f));
-    name = ParamNames::getIRHighCutName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(1000.f, 20000.f, 1.f, 1.f), 20000.f));
-    name = ParamNames::getIR1LevelName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(-60.f, 0.f, 0.1f, 1.f), 0.f));
-    name = ParamNames::getIR2LevelName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(-60.f, 0.f, 0.1f, 1.f), 0.f));
-    name = ParamNames::getIR1PanName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(-100.f, 100.f, 1.f, 1.f), 0.f));
-    name = ParamNames::getIR2PanName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(-100.f, 100.f, 1.f, 1.f), 0.f));
+    auto names = ParamNames::getIRBypassNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
+    names = ParamNames::getIRLowCutNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(20.f, 1000.f, 1.f, 0.8f), 20.f));
+    names = ParamNames::getIRHighCutNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(1000.f, 20000.f, 1.f, 1.f), 20000.f));
+    names = ParamNames::getIR1LevelNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-60.f, 0.f, 0.1f, 1.f), 0.f));
+    names = ParamNames::getIR2LevelNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-60.f, 0.f, 0.1f, 1.f), 0.f));
+    names = ParamNames::getIR1PanNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-100.f, 100.f, 1.f, 1.f), 0.f));
+    names = ParamNames::getIR2PanNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-100.f, 100.f, 1.f, 1.f), 0.f));
     
 //   EQ
-    name = ParamNames::getEQBypassName();
-    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(name, versionHint), name, false));
-    name = ParamNames::getEQLowGainName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(-12.f, 12.f, 0.1f, 1.f), 0.f));
-    name = ParamNames::getEQMidGainName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(-12.f, 12.f, 0.1f, 1.f), 0.f));
-    name = ParamNames::getEQMidFreqName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(250.f, 5000.f, 1.f, 1.f), 550.f));
-    name = ParamNames::getEQHighGainName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(-12.f, 12.f, 0.1f, 1.f), 0.f));
+    names = ParamNames::getEQBypassNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
+    names = ParamNames::getEQLowGainNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-12.f, 12.f, 0.1f, 1.f), 0.f));
+    names = ParamNames::getEQMidGainNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-12.f, 12.f, 0.1f, 1.f), 0.f));
+    names = ParamNames::getEQMidFreqNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(250.f, 5000.f, 1.f, 1.f), 550.f));
+    names = ParamNames::getEQHighGainNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-12.f, 12.f, 0.1f, 1.f), 0.f));
     
 //   DIST
-    name = ParamNames::getDistBypassName();
-    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(name, versionHint), name, false));
-    name = ParamNames::getDistDriveName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(0.f, 12.f, 0.1f, 1.f), 6.f));
-    name = ParamNames::getDistMixName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 0.f));
-    name = ParamNames::getDistModeName();
+    names = ParamNames::getDistBypassNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
+    names = ParamNames::getDistDriveNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(0.f, 12.f, 0.1f, 1.f), 6.f));
+    names = ParamNames::getDistMixNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 0.f));
+    names = ParamNames::getDistModeNames();
     juce::StringArray choices;
     choices.add("Neve");
     choices.add("SSL");
     choices.add("API");
-    params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(name, versionHint), name, choices, 0));
+    params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(names.id, versionHint), names.name, choices, 0));
     
 //   DELAY
-    name = ParamNames::getDelayBypassName();
-    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(name, versionHint), name, false));
-    name = ParamNames::getDelayMixName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 0.f));
-    name = ParamNames::getDelayFeedbackName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 30.f));
-    name = ParamNames::getDelayTimeName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(1.f, 2000.f, 1.f, 0.5f), 375.f));
-    name = ParamNames::getDelayModeName();
+    names = ParamNames::getDelayBypassNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
+    names = ParamNames::getDelayMixNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 0.f));
+    names = ParamNames::getDelayFeedbackNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 30.f));
+    names = ParamNames::getDelayTimeNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(1.f, 2000.f, 1.f, 0.5f), 375.f));
+    names = ParamNames::getDelayModeNames();
     juce::StringArray delayModes;
     delayModes.add("Digital");
     delayModes.add("Tape");
-    params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(name, versionHint), name, delayModes, 0));
-    name = ParamNames::getDelaySyncName();
-    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(name, versionHint), name, false));
-    name = ParamNames::getDelayNoteName();
+    params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(names.id, versionHint), names.name, delayModes, 0));
+    names = ParamNames::getDelaySyncNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
+    names = ParamNames::getDelayNoteNames();
     juce::StringArray subdivisionArray { "1/1", "1/2", "1/4", "1/8", "1/16", "1/4 Dotted", "1/4 Triplet", "1/32"};
-    params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(name, versionHint), name, subdivisionArray, 2));
+    params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(names.id, versionHint), names.name, subdivisionArray, 2));
 
     
 //   IN-OUT GAIN
-    name = ParamNames::getInGainName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(-60.f, 12.f, 0.1f, 1.f), 0.f));
-    name = ParamNames::getOutGainName();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(name, versionHint), name, juce::NormalisableRange<float>(-60.f, 12.f, 0.1f, 1.f), 0.f));
+    names = ParamNames::getInGainNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-60.f, 12.f, 0.1f, 1.f), 0.f));
+    names = ParamNames::getOutGainNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-60.f, 12.f, 0.1f, 1.f), 0.f));
     
     
 //   PLUGIN BYPASS
-    name = ParamNames::getGeneralBypassName();
-    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(name, versionHint), name, false));
+    names = ParamNames::getGeneralBypassNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
     
 //    PLUGIN OUTPUT
-    name = ParamNames::getOutputMonoStereoName();
+    names = ParamNames::getOutputMonoStereoNames();
     juce::StringArray outputMonoStereoArray {"Mono", "Stereo"};
-    params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(name, versionHint), name, outputMonoStereoArray, 1));
+    params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(names.id, versionHint), names.name, outputMonoStereoArray, 1));
     
 
     return {params.begin(), params.end()};

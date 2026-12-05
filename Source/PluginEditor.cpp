@@ -55,7 +55,7 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
     delayModeBox.addItem("Tape", 2);
     delayModeBox.setSelectedId(1);
     delayModeBox.setLookAndFeel(ComboBoxLookAndFeel::get());
-    delayModeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(audioProcessor.apvts, ParamNames::getDelayModeName(), delayModeBox);
+    delayModeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(audioProcessor.apvts, ParamNames::getDelayModeNames().id, delayModeBox);
 
 
 

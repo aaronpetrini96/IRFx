@@ -80,39 +80,39 @@ private:
     std::unique_ptr<juce::File> loadedIRFile1 {nullptr}, loadedIRFile2 {nullptr};
     std::unique_ptr<juce::FileChooser> fileChooser;
 
-    HorizontalSlider ir1LevelSlider {"IR1 Level", audioProcessor.apvts, juce::ParameterID(ParamNames::getIR1LevelName(), versionHint), " dB"};
-    HorizontalSlider ir2LevelSlider {"IR2 Level", audioProcessor.apvts, juce::ParameterID(ParamNames::getIR2LevelName(), versionHint), " dB"};
+    HorizontalSlider ir1LevelSlider {"IR1 Level", audioProcessor.apvts, juce::ParameterID(ParamNames::getIR1LevelNames().id, versionHint), " dB"};
+    HorizontalSlider ir2LevelSlider {"IR2 Level", audioProcessor.apvts, juce::ParameterID(ParamNames::getIR2LevelNames().id, versionHint), " dB"};
 
     void restoreLoadedIRFiles();
 
 //    knobImage Dials
     const juce::Image knobImage {juce::ImageCache::getFromMemory(BinaryData::whiteKnob2_png, BinaryData::whiteKnob2_pngSize)};
 
-    ImageKnob lowCutSlider{"Low Cut", audioProcessor.apvts, juce::ParameterID(ParamNames::getIRLowCutName(), versionHint), knobImage, " Hz", 80};
-    ImageKnob highCutSlider{"High Cut", audioProcessor.apvts, juce::ParameterID(ParamNames::getIRHighCutName(), versionHint), knobImage, " Hz", 80};
-    ImageKnob ir1PanSlider{"IR1 Pan", audioProcessor.apvts, juce::ParameterID(ParamNames::getIR1PanName(), versionHint), knobImage, " %", 35, true, false};
-    ImageKnob ir2PanSlider{"IR2 Pan", audioProcessor.apvts, juce::ParameterID(ParamNames::getIR2PanName(), versionHint), knobImage, " %", 35, true, false};
+    ImageKnob lowCutSlider{"Low Cut", audioProcessor.apvts, juce::ParameterID(ParamNames::getIRLowCutNames().id, versionHint), knobImage, " Hz", 80};
+    ImageKnob highCutSlider{"High Cut", audioProcessor.apvts, juce::ParameterID(ParamNames::getIRHighCutNames().id, versionHint), knobImage, " Hz", 80};
+    ImageKnob ir1PanSlider{"IR1 Pan", audioProcessor.apvts, juce::ParameterID(ParamNames::getIR1PanNames().id, versionHint), knobImage, " %", 35, true, false};
+    ImageKnob ir2PanSlider{"IR2 Pan", audioProcessor.apvts, juce::ParameterID(ParamNames::getIR2PanNames().id, versionHint), knobImage, " %", 35, true, false};
 
-    ImageKnob lowEQGainSlider{"Bass", audioProcessor.apvts, juce::ParameterID(ParamNames::getEQLowGainName(), versionHint), knobImage, " dB", 80, true};
-    ImageKnob midEQGainSlider{"Mid", audioProcessor.apvts, juce::ParameterID(ParamNames::getEQMidGainName(), versionHint), knobImage, " dB", 80, true};
-    ImageKnob midEQFreqSlider{"Mid Freq", audioProcessor.apvts, juce::ParameterID(ParamNames::getEQMidFreqName(), versionHint), knobImage, " Hz", 80, false};
-    ImageKnob highEQGainSlider{"Treble", audioProcessor.apvts, juce::ParameterID(ParamNames::getEQHighGainName(), versionHint), knobImage, " dB", 80, true};
+    ImageKnob lowEQGainSlider{"Bass", audioProcessor.apvts, juce::ParameterID(ParamNames::getEQLowGainNames().id, versionHint), knobImage, " dB", 80, true};
+    ImageKnob midEQGainSlider{"Mid", audioProcessor.apvts, juce::ParameterID(ParamNames::getEQMidGainNames().id, versionHint), knobImage, " dB", 80, true};
+    ImageKnob midEQFreqSlider{"Mid Freq", audioProcessor.apvts, juce::ParameterID(ParamNames::getEQMidFreqNames().id, versionHint), knobImage, " Hz", 80, false};
+    ImageKnob highEQGainSlider{"Treble", audioProcessor.apvts, juce::ParameterID(ParamNames::getEQHighGainNames().id, versionHint), knobImage, " dB", 80, true};
 
-    ImageKnob saturationKnob{"Drive", audioProcessor.apvts, juce::ParameterID(ParamNames::getDistDriveName(), versionHint), knobImage, "", 110};
-    ImageKnob saturationMixKnob{"Mix", audioProcessor.apvts, juce::ParameterID(ParamNames::getDistMixName(), versionHint), knobImage, " %", 110};
+    ImageKnob saturationKnob{"Drive", audioProcessor.apvts, juce::ParameterID(ParamNames::getDistDriveNames().id, versionHint), knobImage, "", 110};
+    ImageKnob saturationMixKnob{"Mix", audioProcessor.apvts, juce::ParameterID(ParamNames::getDistMixNames().id, versionHint), knobImage, " %", 110};
 
-    ImageKnob delayMixKnob{"Mix", audioProcessor.apvts, juce::ParameterID(ParamNames::getDelayMixName(), versionHint), knobImage, " %", 80};
-    ImageKnob delayFeedbackKnob{"Feedback", audioProcessor.apvts, juce::ParameterID(ParamNames::getDelayFeedbackName(), versionHint), knobImage, " %", 80};
-    ImageKnob delayTimeKnob{"Time", audioProcessor.apvts, juce::ParameterID(ParamNames::getDelayTimeName(), versionHint), knobImage, " ms", 80};
-    ImageKnob delayNoteKnob{"Notes", audioProcessor.apvts, juce::ParameterID(ParamNames::getDelayNoteName(), versionHint), knobImage, "", 80};
+    ImageKnob delayMixKnob{"Mix", audioProcessor.apvts, juce::ParameterID(ParamNames::getDelayMixNames().id, versionHint), knobImage, " %", 80};
+    ImageKnob delayFeedbackKnob{"Feedback", audioProcessor.apvts, juce::ParameterID(ParamNames::getDelayFeedbackNames().id, versionHint), knobImage, " %", 80};
+    ImageKnob delayTimeKnob{"Time", audioProcessor.apvts, juce::ParameterID(ParamNames::getDelayTimeNames().id, versionHint), knobImage, " ms", 80};
+    ImageKnob delayNoteKnob{"Notes", audioProcessor.apvts, juce::ParameterID(ParamNames::getDelayNoteNames().id, versionHint), knobImage, "", 80};
 
     juce::Label satModeLabel {"Mode"};
 
 //   Bypass Buttons
-    BypassButton irBypassButton{"IR Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getIRBypassName(),versionHint)};
-    BypassButton eqBypassButton{"EQ Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getEQBypassName(),versionHint)};
-    BypassButton distBypassButton{"Dist Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getDistBypassName(),versionHint)};
-    BypassButton delayBypassButton{"Delay Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getDelayBypassName(),versionHint)};
+    BypassButton irBypassButton{"IR Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getIRBypassNames().id,versionHint)};
+    BypassButton eqBypassButton{"EQ Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getEQBypassNames().id,versionHint)};
+    BypassButton distBypassButton{"Dist Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getDistBypassNames().id,versionHint)};
+    BypassButton delayBypassButton{"Delay Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getDelayBypassNames().id,versionHint)};
 
 //  Unload IR Buttons
     juce::ImageButton unloadIR1Button, unloadIR2Button;
@@ -147,8 +147,8 @@ private:
 
 
 //    INPUT & OUTPUT GAIN SLIDERS
-    GainSlider inputGainSlider {"Input Gain", audioProcessor.apvts, juce::ParameterID(ParamNames::getInGainName(), versionHint), " dB [IN]", juce::Slider::TextEntryBoxPosition::TextBoxRight};
-    GainSlider outputGainSlider {"Output Gain", audioProcessor.apvts, juce::ParameterID(ParamNames::getOutGainName(), versionHint), " dB [OUT]", juce::Slider::TextEntryBoxPosition::TextBoxLeft};
+    GainSlider inputGainSlider {"Input Gain", audioProcessor.apvts, juce::ParameterID(ParamNames::getInGainNames().id, versionHint), " dB [IN]", juce::Slider::TextEntryBoxPosition::TextBoxRight};
+    GainSlider outputGainSlider {"Output Gain", audioProcessor.apvts, juce::ParameterID(ParamNames::getOutGainNames().id, versionHint), " dB [OUT]", juce::Slider::TextEntryBoxPosition::TextBoxLeft};
     LevelMeter inputLevelMeter {audioProcessor.inputLevelLeft, audioProcessor.inputLevelRight};
     LevelMeter outputLevelMeter {audioProcessor.outputLevelLeft, audioProcessor.outputLevelRight};
     bool isClippingLightOn = false;

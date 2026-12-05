@@ -177,15 +177,12 @@ private:
     DelayProcessor delayInstance;
     
 //  ======== PARAMETERS FUNCTIONS ========
-    template<typename ParamType, typename Params, typename Funcs>
-    void initCachedParams(Params paramsArray, Funcs funcsArray)
+    template <typename ParamType>
+    ParamType* getParam(const juce::String& paramID)
     {
-        for (size_t i = 0 ; i < paramsArray.size(); ++i)
-        {
-            auto ptrToParamPtr = paramsArray [i];
-            *ptrToParamPtr = dynamic_cast<ParamType>(apvts.getParameter(funcsArray[i]()));
-            jassert(*ptrToParamPtr != nullptr);
-        }
+        auto* param = dynamic_cast<ParamType*>(apvts.getParameter(paramID));
+        jassert(param != nullptr);
+        return param;
     }
     
     
