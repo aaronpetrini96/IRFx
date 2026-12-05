@@ -85,7 +85,6 @@ IRFxAudioProcessor::IRFxAudioProcessor()
         {inputGainParam, &inputGainParamSmoother},
         {outputGainParam, &outputGainParamSmoother},
     };
-    
 }
 
 IRFxAudioProcessor::~IRFxAudioProcessor()
@@ -291,20 +290,19 @@ void IRFxAudioProcessor::updateParams()
 //==============================================================================
 void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    spec.maximumBlockSize = samplesPerBlock;
+    spec.maximumBlockSize = static_cast<juce::uint32>(samplesPerBlock);
     spec.sampleRate = sampleRate;
-    spec.numChannels = getTotalNumOutputChannels();
+    spec.numChannels = static_cast<juce::uint32>(getTotalNumOutputChannels());
     
     outputIsStereo = outputMonoStereoParam->getIndex() == 1;
     
     irLoader1.prepare(spec);
     irLoader2.prepare(spec);
-    
-    spec.numChannels = getTotalNumOutputChannels();
-    inputGain.prepare(spec);
-    inputGain.setRampDurationSeconds(0.05);
-    outputGain.prepare(spec);
-    outputGain.setRampDurationSeconds(0.05);
+    for (auto* gainProcessor : {&inputGain, &outputGain, &ir1Gain, &ir2Gain, &irMakeupGain})
+    {
+        gainProcessor->prepare(spec);
+        gainProcessor->setRampDurationSeconds(smoothingTime);
+    }
     
     gain.prepare(spec);
     gain.setGainDecibels(-12.f);
@@ -327,7 +325,7 @@ void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     tempBuffer.setSize(getTotalNumOutputChannels(), samplesPerBlock);
 
     for (auto [param, smoother] : smootherBindings)
-        smoother->reset(sampleRate, 0.05);
+        smoother->reset(sampleRate, smoothingTime);
     
     updateSmootherFromParams(1, SmootherUpdateMode::initialize);
     updateParams();
@@ -371,10 +369,8 @@ void IRFxAudioProcessor::loadIR1(const juce::File &irFile)
 {
     // Store the file path for later use
     apvts.state.setProperty("IR1FilePath", irFile.getFullPathName(), nullptr);
-    
     if (!irFile.existsAsFile())
         return;
-
     irLoader1.load(irFile);
 }
 
@@ -383,14 +379,17 @@ void IRFxAudioProcessor::loadIR2(const juce::File& irFile)
 {
     // Store the file path for later use
     apvts.state.setProperty("IR2FilePath", irFile.getFullPathName(), nullptr);
-    
     if (!irFile.existsAsFile())
         return;
-
     irLoader2.load(irFile);
 }
 
-
+void IRFxAudioProcessor::processIR(IRLoader &irLoader, juce::dsp::Gain<float> &irGain, juce::AudioBuffer<float> &irBuffer, float pan)
+{
+    applyGain(irBuffer, irGain);
+    irLoader.process(irBuffer);
+    applyEqualPowerPan(irBuffer, pan);
+}
 
 float computeRMS(const float* data, size_t numSamples)
 {
@@ -430,24 +429,19 @@ void storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight
     levelRight.store(juce::jmax(levelRight.load(), buffer.getMagnitude(rightChannel, 0, numSamples)));
 }
 
-void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
     [[maybe_unused]] int totalNumInputChannels  = getTotalNumInputChannels();
     [[maybe_unused]] int totalNumOutputChannels = getTotalNumOutputChannels();
 
-
     if (totalNumInputChannels == 1 && totalNumOutputChannels == 2)
     {
         const int numSamples = buffer.getNumSamples();
         buffer.setSize(2, numSamples, true, true, true); // expand to stereo, keep content
-
         // copy left to right channel
         buffer.copyFrom(1, 0, buffer.getReadPointer(0), numSamples);
     }
-
-
-
     //========================                    ========================
         
     updateSmootherFromParams(buffer.getNumSamples(), SmootherUpdateMode::liveInRealTime);
@@ -462,98 +456,51 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         storeMaxLevel(inputLevelLeft, inputLevelRight, buffer);
 
         //========================    IR LOADER part    ========================
-        irLoader1.setMuted(ir1MuteParam->get());
-        irLoader2.setMuted(ir2MuteParam->get());
         if (irLoaderBypassParam->get() == false)
         {
-            
-            // Evaluate effective loading states after mute
-            const bool useIR1 = irLoader1.isLoaded() && ! irLoader1.isMuted();
-            const bool useIR2 = irLoader2.isLoaded() && ! irLoader2.isMuted();
-
-            if (useIR1 && useIR2)
+            if (! wasIRSectionActive)
             {
-                
-                tempBuffer.makeCopyOf(buffer, true);
-                
-                buffer.applyGain(juce::Decibels::decibelsToGain(ir1LevelParamSmoother.getCurrentValue()));
-                tempBuffer.applyGain(juce::Decibels::decibelsToGain(ir2LevelParamSmoother.getCurrentValue()));
-                irLoader1.process(buffer);
-                irLoader2.process(tempBuffer);
-                
-                if (outputIsStereo)
-                {
-                    applyEqualPowerPan(buffer, ir1PanParamSmoother.getCurrentValue() * 0.01f);
-                    applyEqualPowerPan(tempBuffer, ir2PanParamSmoother.getCurrentValue() * 0.01f);
-                }
-                else
-                {
-                    applyEqualPowerPan(buffer, 0.f);
-                    applyEqualPowerPan(tempBuffer, 0.f);
-                }
+                irLoader1.reset();
+                irLoader2.reset();
+            }
+            wasIRSectionActive = true;
+            const bool ir1Audible = irLoader1.isLoaded() && ! ir1MuteParam->get();
+            const bool ir2Audible = irLoader2.isLoaded() && ! ir2MuteParam->get();
+            ir1Gain.setGainLinear(ir1Audible ? juce::Decibels::decibelsToGain(ir1LevelParamSmoother.getCurrentValue()) : 0.f);
+            ir2Gain.setGainLinear(ir2Audible ? juce::Decibels::decibelsToGain(ir2LevelParamSmoother.getCurrentValue()) : 0.f);
+            irMakeupGain.setGainDecibels(ir1Audible && ir2Audible ? 3.f : 9.f);
 
+            if (irLoader1.isLoaded() || irLoader2.isLoaded())
+            {
+                const auto ir1Pan = outputIsStereo ? ir1PanParamSmoother.getCurrentValue() * 0.01f : 0.f;
+                const auto ir2Pan = outputIsStereo ? ir2PanParamSmoother.getCurrentValue() * 0.01f : 0.f;
+                tempBuffer.makeCopyOf(buffer, true);
+
+                processIR(irLoader1, ir1Gain, buffer, ir1Pan);
+                processIR(irLoader2, ir2Gain, tempBuffer, ir2Pan);
                 for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
                     buffer.addFrom(ch, 0, tempBuffer, ch, 0, buffer.getNumSamples());
 
-                buffer.applyGain(juce::Decibels::decibelsToGain(3.f));
+                applyGain(buffer, irMakeupGain);
             }
-            else if (useIR1)
-            {
-                buffer.applyGain(juce::Decibels::decibelsToGain(ir1LevelParamSmoother.getCurrentValue()));
-                irLoader1.process(buffer);
-                
-                if (outputIsStereo)
-                {
-                    applyEqualPowerPan(buffer, ir1PanParamSmoother.getCurrentValue() * 0.01f);
-                }
-                else
-                {
-                    applyEqualPowerPan(buffer, 0.f);
-                }
-                
-                buffer.applyGain(juce::Decibels::decibelsToGain(9.f));
-            }
-            else if (useIR2)
-            {
-                buffer.applyGain(juce::Decibels::decibelsToGain(ir2LevelParamSmoother.getCurrentValue()));
-                irLoader2.process(buffer);
-                
-                if (outputIsStereo)
-                {
-                    applyEqualPowerPan(buffer, ir2PanParamSmoother.getCurrentValue() * 0.01f);
-                }
-                else
-                {
-                    applyEqualPowerPan(buffer, 0.f);
-                }
-
-                buffer.applyGain(juce::Decibels::decibelsToGain(9.f));
-            }
-            else if (irLoader1.isMuted() && irLoader2.isMuted())
-            {
-                buffer.applyGain(juce::Decibels::decibelsToGain(-100.f));
-                return;
-            }
-
 
             // Apply EQ to final buffer
-            juce::dsp::AudioBlock<float> eqBlock(buffer);
-            
-            for (int ch {0}; ch < buffer.getNumChannels(); ++ch)
+            const juce::dsp::AudioBlock<float> eqBlock(buffer);
+            for (size_t ch {0}; ch < static_cast<size_t>(buffer.getNumChannels()); ++ch)
             {
                 auto eqBlockCh = eqBlock.getSingleChannelBlock(ch);
                 juce::dsp::ProcessContextReplacing<float> eqContextCh(eqBlockCh);
                 irEQMonoChainArray[ch].process(eqContextCh);
             }
         }
-        
-        
+        else
+            wasIRSectionActive = false;
+
         //========================    TONE STACK part    ========================
         if (eqBypassParam->get() == false)
         {
-            juce::dsp::AudioBlock<float> toneStackBlock(buffer);
-
-            for (int ch {0}; ch < buffer.getNumChannels(); ++ch)
+            const juce::dsp::AudioBlock<float> toneStackBlock(buffer);
+            for (size_t ch {0}; ch < static_cast<size_t>(buffer.getNumChannels()); ++ch)
             {
                 auto toneBlock = toneStackBlock.getSingleChannelBlock(ch);
                 juce::dsp::ProcessContextReplacing<float> context(toneBlock);
@@ -564,16 +511,13 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         //========================    SATURATION part    ========================
         
         auto drive = saturationDriveParamSmoother.getCurrentValue();
-
         if (!saturationBypassParam->get() && drive > 0.f)
         {
-            float mix = (saturationMixParamSmoother.getCurrentValue()) * 0.01f;
+            const float mix = saturationMixParamSmoother.getCurrentValue() * 0.01f;
             saturationInstance.processBlock(buffer, drive, saturationModeParam->getIndex(), mix);
         }
 
-        
         //========================    DELAY part    ========================
-
         if (!delayBypassParam->get())
         {
             if (! wasDelayActive)
@@ -612,7 +556,10 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
             clipFlagOut.store(true); // atomic flag to be safe for GUI thread
     }
     else
+    {
         wasDelayActive = false;
+        wasIRSectionActive = false;
+    }
 }
 
 //==============================================================================

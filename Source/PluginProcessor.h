@@ -147,13 +147,18 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
 
 private:
     void restoreIRsFromState();
+    void processIR(IRLoader& irLoader, juce::dsp::Gain<float>& irGain, juce::AudioBuffer<float>& irBuffer, float pan);
     
     bool outputIsStereo {false};
     bool wasDelayActive {false};
+    bool wasIRSectionActive {false};
     juce::AudioBuffer<float> tempBuffer;
 
     juce::dsp::Gain<float> inputGain, outputGain;
+    juce::dsp::Gain<float> ir1Gain, ir2Gain, irMakeupGain;
     juce::dsp::Gain<float> gain;
+
+    const double smoothingTime {0.05};
     
     float mixIR1, mixIR2;
     template<typename T, typename U>
@@ -169,14 +174,11 @@ private:
     using irEQMonoChain = juce::dsp::ProcessorChain<Filter, Filter>;
     std::array<irEQMonoChain, 2> irEQMonoChainArray;
 
-    
     using toneStackMonoChain = juce::dsp::ProcessorChain<Filter, Filter, Filter>;
     std::array<toneStackMonoChain, 3> toneStackMonoChainAray;
     float lowShelfGain, midPeakGain, midPeakFreq, highShelfGain;
-    
-    
-    Saturation saturationInstance;
 
+    Saturation saturationInstance;
     DelayProcessor delayInstance;
     
 //  ======== PARAMETERS FUNCTIONS ========
@@ -187,8 +189,7 @@ private:
         jassert(param != nullptr);
         return param;
     }
-    
-    
+
     std::vector<std::pair<juce::AudioParameterFloat*, juce::SmoothedValue<float>*>> smootherBindings;
     
     enum class SmootherUpdateMode

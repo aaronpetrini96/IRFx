@@ -17,6 +17,15 @@ public:
         convolution.prepare(spec);
     }
 
+    void process(juce::AudioBuffer<float>& buffer)
+    {
+        submitPendingIR();
+        if (needsReset.exchange(false))
+            convolution.reset();
+        juce::dsp::AudioBlock<float> block(buffer);
+        convolution.process(juce::dsp::ProcessContextReplacing<float>(block));
+    }
+
     void load(const juce::File& irFile)
     {
         const juce::SpinLock::ScopedLockType lock(irRequestLock);
@@ -34,24 +43,9 @@ public:
         hasPendingIR = false;
         loaded = false;
     }
+
     bool isLoaded() const { return loaded; }
-
-    void setMuted(bool shouldBeMuted)
-    {
-        if (muted && ! shouldBeMuted)
-            needsReset = true;
-        muted = shouldBeMuted;
-    }
-    bool isMuted() const { return muted; }
-
-    void process(juce::AudioBuffer<float>& buffer)
-    {
-        submitPendingIR();
-        if (needsReset.exchange(false))
-            convolution.reset();
-        juce::dsp::AudioBlock<float> block(buffer);
-        convolution.process(juce::dsp::ProcessContextReplacing<float>(block));
-    }
+    void reset() { needsReset = true; }
 
 private:
     void submitPendingIR()
@@ -72,6 +66,6 @@ private:
     juce::File pendingIRFile;
     bool hasPendingIR {false};
     juce::dsp::Convolution convolution;
-    std::atomic<bool> loaded { false }, muted { false }, needsReset { false };
+    std::atomic<bool> loaded { false }, needsReset { false };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(IRLoader)
 };
