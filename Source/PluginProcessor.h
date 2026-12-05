@@ -82,6 +82,8 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
     juce::AudioParameterFloat* ir2LevelParam {nullptr};
     juce::AudioParameterFloat* ir1PanParam {nullptr};
     juce::AudioParameterFloat* ir2PanParam {nullptr};
+    juce::AudioParameterBool* ir1MuteParam {nullptr};
+    juce::AudioParameterBool* ir2MuteParam {nullptr};
     juce::AudioParameterBool* irLoaderBypassParam {nullptr};
     //TONE STACK
     juce::AudioParameterFloat* lowEQGainParam {nullptr};

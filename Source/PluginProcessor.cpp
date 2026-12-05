@@ -32,6 +32,8 @@ IRFxAudioProcessor::IRFxAudioProcessor()
     ir2LevelParam = getParam<juce::AudioParameterFloat>(ParamNames::getIR2LevelNames().id);
     ir1PanParam = getParam<juce::AudioParameterFloat>(ParamNames::getIR1PanNames().id);
     ir2PanParam = getParam<juce::AudioParameterFloat>(ParamNames::getIR2PanNames().id);
+    ir1MuteParam = getParam<juce::AudioParameterBool>(ParamNames::getIR1MuteNames().id);
+    ir2MuteParam = getParam<juce::AudioParameterBool>(ParamNames::getIR2MuteNames().id);
 
 //        TONE STACK
     eqBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getEQBypassNames().id);
@@ -173,6 +175,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-100.f, 100.f, 1.f, 1.f), 0.f));
     names = ParamNames::getIR2PanNames();
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-100.f, 100.f, 1.f, 1.f), 0.f));
+    names = ParamNames::getIR1MuteNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
+    names = ParamNames::getIR2MuteNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
     
 //   EQ
     names = ParamNames::getEQBypassNames();
@@ -456,6 +462,8 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         storeMaxLevel(inputLevelLeft, inputLevelRight, buffer);
 
         //========================    IR LOADER part    ========================
+        irLoader1.setMuted(ir1MuteParam->get());
+        irLoader2.setMuted(ir2MuteParam->get());
         if (irLoaderBypassParam->get() == false)
         {
             

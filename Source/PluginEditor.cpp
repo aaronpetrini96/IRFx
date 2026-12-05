@@ -123,14 +123,6 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
                             muteIRImage, 1.f, IRColors::accentPink,
                             0.f);
     }
-    muteIR1Button.onClick = [this]
-    {
-        audioProcessor.irLoader1.setMuted(! audioProcessor.irLoader1.isMuted());
-    };
-    muteIR2Button.onClick = [this]
-    {
-        audioProcessor.irLoader2.setMuted(! audioProcessor.irLoader2.isMuted());
-    };
 
 
 //   SAT MODE BUTTONS

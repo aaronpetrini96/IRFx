@@ -128,6 +128,8 @@ private:
         &muteIR1Button, &muteIR2Button
     };
     juce::Image muteIRImage = juce::ImageCache::getFromMemory(BinaryData::Mute_png, BinaryData::Mute_pngSize);
+    juce::AudioProcessorValueTreeState::ButtonAttachment muteIR1Attachment {audioProcessor.apvts, ParamNames::getIR1MuteNames().id, muteIR1Button};
+    juce::AudioProcessorValueTreeState::ButtonAttachment muteIR2Attachment {audioProcessor.apvts, ParamNames::getIR2MuteNames().id, muteIR2Button};
 
 
 //   SATURATION TYPE
