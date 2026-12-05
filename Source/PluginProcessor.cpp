@@ -576,6 +576,9 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 
         if (!delayBypassParam->get())
         {
+            if (! wasDelayActive)
+                delayInstance.reset();
+            wasDelayActive = true;
             bool delayIsMono = !outputIsStereo;
             delayInstance.setFeedback(delayFeedbackParamSmoother.getCurrentValue());
             delayInstance.setMix(delayMixParamSmoother.getCurrentValue());
@@ -595,6 +598,8 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 
             delayInstance.process(buffer, buffer.getNumSamples(), delayIsMono);
         }
+        else
+            wasDelayActive = false;
 
 
         //========================    OUTPUT GAIN part    ========================
@@ -606,6 +611,8 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         if (clipDetection(buffer))
             clipFlagOut.store(true); // atomic flag to be safe for GUI thread
     }
+    else
+        wasDelayActive = false;
 }
 
 //==============================================================================

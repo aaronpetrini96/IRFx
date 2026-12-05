@@ -149,6 +149,7 @@ private:
     void restoreIRsFromState();
     
     bool outputIsStereo {false};
+    bool wasDelayActive {false};
     juce::AudioBuffer<float> tempBuffer;
 
     juce::dsp::Gain<float> inputGain, outputGain;
