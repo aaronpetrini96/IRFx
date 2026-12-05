@@ -33,6 +33,7 @@ private:
     juce::DrawableButton nextPresetButton {"Next preset", juce::DrawableButton::ImageFitted};
 
     juce::ComboBox outputMonoStereoBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> outputMonoStereoAttachment;
     juce::DrawableButton resizeButton {"Resize UI", juce::DrawableButton::ImageFitted};
     BypassButton generalBypassButton {"General Bypass Button", audioProcessor.apvts, juce::ParameterID(ParamNames::getGeneralBypassNames().id, versionHint)};
 

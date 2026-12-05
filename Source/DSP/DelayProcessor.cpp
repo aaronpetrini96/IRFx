@@ -103,7 +103,7 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
 
 //        float inputSampleL = numInputChannels > 0 ? buffer.getReadPointer(0)[i] : 0.0f;
         float inputSampleL = readL[i];
-        float inputSampleR = isMono ? inputSampleL : readR [i];
+        float inputSampleR = readR[i];
 
         float dryL = inputSampleL * (1.0f - mix);
         float dryR = inputSampleR * (1.0f - mix);

@@ -27,7 +27,7 @@ HeaderPanel::HeaderPanel (IRFxAudioProcessor& processor)
     auto presetName = audioProcessor.getCurrentPresetName();
     if (presetName.isNotEmpty())
     {
-        int id = presetManager.getItemIdForText(presetBox, presetName);
+        const int id = presetManager.getItemIdForText(presetBox, presetName);
         if (id != 0)
         {
             presetBox.setSelectedId(id, juce::dontSendNotification);
@@ -37,14 +37,8 @@ HeaderPanel::HeaderPanel (IRFxAudioProcessor& processor)
 //    OUTPUT MONO/STEREO
     outputMonoStereoBox.addItem("Mono", 1);
     outputMonoStereoBox.addItem("Stereo", 2);
-    outputMonoStereoBox.setSelectedId(2);
     outputMonoStereoBox.setLookAndFeel(ComboBoxLookAndFeel::get());
-    outputMonoStereoBox.onChange = [this]()
-    {
-        audioProcessor.outputMonoStereoParam->beginChangeGesture();
-        audioProcessor.outputMonoStereoParam->setValueNotifyingHost(static_cast<float>(outputMonoStereoBox.getSelectedId() - 1));
-        audioProcessor.outputMonoStereoParam->endChangeGesture();
-    };
+    outputMonoStereoAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(audioProcessor.apvts, ParamNames::getOutputMonoStereoNames().id, outputMonoStereoBox);
 
 //    RESIZE BUTTON
     AAUITools::setIconButtonImages(resizeButton, BinaryData::resizeLines_svg, BinaryData::resizeLines_svgSize, IRColors::iconSVGColor, IRColors::iconNormalColor, IRColors::iconOverColor, IRColors::accentPink);

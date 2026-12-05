@@ -545,6 +545,13 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         else
             wasDelayActive = false;
 
+        //========================    MONO FOLD-DOWN part    ========================
+        if (! outputIsStereo)
+        {
+            buffer.addFrom(0, 0, buffer, 1, 0, buffer.getNumSamples());
+            buffer.applyGain(0, 0, buffer.getNumSamples(), 0.5f);
+            buffer.copyFrom(1, 0, buffer, 0, 0, buffer.getNumSamples());
+        }
 
         //========================    OUTPUT GAIN part    ========================
         outputGain.setGainDecibels(outputGainParamSmoother.getCurrentValue());
