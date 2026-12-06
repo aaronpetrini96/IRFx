@@ -116,22 +116,22 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
         postFilters[static_cast<size_t>(ch)].process(wetCtx);
     }
 
-    float dryBlockRMS {0.f};
-    float wetBlockRMS {0.f};
+    float dryBlockMeanSquare {0.f};
+    float wetBlockMeanSquare {0.f};
     for (int ch = 0; ch < numChannels; ++ch)
     {
         const auto dryRMS = buffer.getRMSLevel(ch, 0, numSamples);
         const auto wetRMS = wetBuffer.getRMSLevel(ch, 0, numSamples);
-        dryBlockRMS += dryRMS * dryRMS;
-        wetBlockRMS += wetRMS * wetRMS;
+        dryBlockMeanSquare += dryRMS * dryRMS;
+        wetBlockMeanSquare += wetRMS * wetRMS;
     }
-    dryBlockRMS /= static_cast<float>(numChannels);
-    wetBlockRMS /= static_cast<float>(numChannels);
+    dryBlockMeanSquare /= static_cast<float>(numChannels);
+    wetBlockMeanSquare /= static_cast<float>(numChannels);
 
     // Follow both levels over ~300 ms, whatever the block size
     const float coeff = std::exp(-static_cast<float>(numSamples) / (rmsTimeSeconds * static_cast<float>(sampleRate)));
-    dryMeanSquare = coeff * dryMeanSquare + (1.0f - coeff) * dryBlockRMS;
-    wetMeanSquare = coeff * wetMeanSquare + (1.0f - coeff) * wetBlockRMS;
+    dryMeanSquare = coeff * dryMeanSquare + (1.0f - coeff) * dryBlockMeanSquare;
+    wetMeanSquare = coeff * wetMeanSquare + (1.0f - coeff) * wetBlockMeanSquare;
 
     // Gain that brings the wet back to the dry level; in silence, hold the last gain
     if (dryMeanSquare > silenceThreshold && wetMeanSquare > 0.0f)
