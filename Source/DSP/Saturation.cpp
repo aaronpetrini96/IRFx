@@ -23,12 +23,11 @@ Saturation::Saturation()
 //}
 void Saturation::prepare(const juce::dsp::ProcessSpec& spec)
 {
-    const size_t numChannels = static_cast<size_t>(spec.numChannels);
-
+    const auto numChannels = static_cast<size_t>(spec.numChannels);
     preFilters.resize(numChannels);
     postFilters.resize(numChannels);
 
-    for (int ch = 0; ch < (int)numChannels; ++ch)
+    for (size_t ch = 0; ch < numChannels; ++ch)
     {
         preFilters[ch].state = Coefficients::makeLowShelf(spec.sampleRate, 150.f, 0.707f, juce::Decibels::decibelsToGain(2.f));
         postFilters[ch].state = Coefficients::makeLowPass(spec.sampleRate, 15000.f);
@@ -36,15 +35,15 @@ void Saturation::prepare(const juce::dsp::ProcessSpec& spec)
         preFilters[ch].prepare(spec);
         postFilters[ch].prepare(spec);
     }
+
+    wetBuffer.setSize(static_cast<int>(numChannels), static_cast<int>(spec.maximumBlockSize));
+    wetBuffer.clear();
 }
 
 void Saturation::reset()
 {
-//    saturationPreEQ.reset();
-//    saturationPostEQ.reset();
     for (auto& filter : preFilters) filter.reset();
     for (auto& filter : postFilters) filter.reset();
-
 }
 
 float Saturation::processSample(float x, float drive, Type type)
@@ -81,29 +80,29 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
         default: currentType = Type::Neve; break;
     }
 
-
-    // Process each channel independently
+    jassert(numSamples <= wetBuffer.getNumSamples());
     for (int ch = 0; ch < numChannels; ++ch)
     {
-        // Create block for this channel only
-        auto channelBlock = juce::dsp::AudioBlock<float>(buffer).getSingleChannelBlock(ch);
+        float* drySamples = buffer.getWritePointer(ch);
+        float* wetSamples = wetBuffer.getWritePointer(ch);
 
-        // Pre-EQ
-        juce::dsp::ProcessContextReplacing<float> preCtx(channelBlock);
-        preFilters[ch].process(preCtx);
+        // Wet path starts as a copy of the dry signal
+        juce::FloatVectorOperations::copy(wetSamples, drySamples, numSamples);
 
-        // Saturation + dry/wet mix
-        float* samples = buffer.getWritePointer(ch);
+        auto wetBlock = juce::dsp::AudioBlock<float>(wetBuffer)
+                            .getSingleChannelBlock(static_cast<size_t>(ch))
+                            .getSubBlock(0, static_cast<size_t>(numSamples));
+        juce::dsp::ProcessContextReplacing<float> wetCtx(wetBlock);
+
+        // Pre-EQ -> shaper -> post-EQ, all on the wet path only
+        preFilters[static_cast<size_t>(ch)].process(wetCtx);
         for (int i = 0; i < numSamples; ++i)
-        {
-            float dry = samples[i];
-            float wet = processSample(dry, drive, currentType);
-            samples[i] = dry * (1.0f - mix) + wet * mix;
-        }
+            wetSamples[i] = processSample(wetSamples[i], drive, currentType);
+        postFilters[static_cast<size_t>(ch)].process(wetCtx);
 
-        // Post-EQ
-        juce::dsp::ProcessContextReplacing<float> postCtx(channelBlock);
-        postFilters[ch].process(postCtx);
+        // Dry/wet mix: at mix 0 the output is the untouched dry signal
+        for (int i = 0; i < numSamples; ++i)
+            drySamples[i] = drySamples[i] * (1.0f - mix) + wetSamples[i] * mix;
     }
 }
 

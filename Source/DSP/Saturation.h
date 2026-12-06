@@ -36,6 +36,8 @@ private:
     std::vector<juce::dsp::ProcessorDuplicator<Filter, Coefficients>> preFilters, postFilters;
     Type currentType { Type::Neve };
 
+    juce::AudioBuffer<float> wetBuffer;
+
     float neve(float x);
     float ssl(float x);
     float api(float x);
