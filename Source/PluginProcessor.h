@@ -146,7 +146,6 @@ private:
     void restoreIRsFromState();
     void processIR(IRLoader& irLoader, juce::dsp::Gain<float>& irGain, juce::AudioBuffer<float>& irBuffer, float pan);
     
-    bool outputIsStereo {false};
     bool wasDelayActive {false};
     bool wasIRSectionActive {false};
     juce::AudioBuffer<float> tempBuffer;

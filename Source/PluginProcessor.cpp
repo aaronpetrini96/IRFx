@@ -292,9 +292,7 @@ void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     spec.maximumBlockSize = static_cast<juce::uint32>(samplesPerBlock);
     spec.sampleRate = sampleRate;
     spec.numChannels = static_cast<juce::uint32>(getTotalNumOutputChannels());
-    
-    outputIsStereo = outputMonoStereoParam->getIndex() == 1;
-    
+
     irLoader1.prepare(spec);
     irLoader2.prepare(spec);
     for (auto* gainProcessor : {&inputGain, &outputGain, &ir1Gain, &ir2Gain, &irMakeupGain})
@@ -431,24 +429,22 @@ void storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight
 void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
-    [[maybe_unused]] int totalNumInputChannels  = getTotalNumInputChannels();
-    [[maybe_unused]] int totalNumOutputChannels = getTotalNumOutputChannels();
+    [[maybe_unused]] const int totalNumInputChannels  = getTotalNumInputChannels();
+    [[maybe_unused]] const int totalNumOutputChannels = getTotalNumOutputChannels();
 
     if (totalNumInputChannels == 1 && totalNumOutputChannels == 2)
     {
         const int numSamples = buffer.getNumSamples();
         buffer.setSize(2, numSamples, true, true, true); // expand to stereo, keep content
-        // copy left to right channel
-        buffer.copyFrom(1, 0, buffer.getReadPointer(0), numSamples);
+        buffer.copyFrom(1, 0, buffer.getReadPointer(0), numSamples); // copy left to right channel
     }
-    //========================                    ========================
         
     updateSmootherFromParams(buffer.getNumSamples(), SmootherUpdateMode::liveInRealTime);
     updateParams();
     
     if (pluginBypassParam->get() == false)
     {
-        outputIsStereo = outputMonoStereoParam->getIndex() == 1;
+        const bool outputIsStereo = outputMonoStereoParam->getIndex() == 1;
         //========================    IN GAIN part    ========================
         inputGain.setGainDecibels(inputGainParamSmoother.getCurrentValue());
         applyGain(buffer, inputGain);
@@ -509,10 +505,11 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         
         //========================    SATURATION part    ========================
         
-        auto drive = saturationDriveParamSmoother.getCurrentValue();
+
         if (!saturationBypassParam->get())
         {
-            const float mix = saturationMixParamSmoother.getCurrentValue() * 0.01f;
+            const auto drive = saturationDriveParamSmoother.getCurrentValue();
+            const auto mix = saturationMixParamSmoother.getCurrentValue() * 0.01f;
             saturationInstance.processBlock(buffer, drive, saturationModeParam->getIndex(), mix);
         }
 
