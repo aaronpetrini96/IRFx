@@ -144,7 +144,10 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
 
 private:
     void restoreIRsFromState();
-    void processIR(IRLoader& irLoader, juce::dsp::Gain<float>& irGain, juce::AudioBuffer<float>& irBuffer, float pan);
+    void processIRLoader(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
+    void processToneStack(juce::AudioBuffer<float>& buffer);
+    void processSaturation(juce::AudioBuffer<float>& buffer);
+    void processDelay(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
     
     bool wasDelayActive {false};
     bool wasIRSectionActive {false};
