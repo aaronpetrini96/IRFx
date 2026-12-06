@@ -126,7 +126,7 @@ bool IRFxAudioProcessor::isMidiEffect() const
 
 double IRFxAudioProcessor::getTailLengthSeconds() const
 {
-    return 0.0;
+    return 10.0;
 }
 
 int IRFxAudioProcessor::getNumPrograms()
