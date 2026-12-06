@@ -125,13 +125,13 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
         dryBlockRMS += dryRMS * dryRMS;
         wetBlockRMS += wetRMS * wetRMS;
     }
-    ryBlockMS /= static_cast<float>(numChannels);
-    wetBlockMS /= static_cast<float>(numChannels);
+    dryBlockRMS /= static_cast<float>(numChannels);
+    wetBlockRMS /= static_cast<float>(numChannels);
 
     // Follow both levels over ~300 ms, whatever the block size
     const float coeff = std::exp(-static_cast<float>(numSamples) / (rmsTimeSeconds * static_cast<float>(sampleRate)));
-    dryMeanSquare = coeff * dryMeanSquare + (1.0f - coeff) * dryBlockMS;
-    wetMeanSquare = coeff * wetMeanSquare + (1.0f - coeff) * wetBlockMS;
+    dryMeanSquare = coeff * dryMeanSquare + (1.0f - coeff) * dryBlockRMS;
+    wetMeanSquare = coeff * wetMeanSquare + (1.0f - coeff) * wetBlockRMS;
 
     // Gain that brings the wet back to the dry level; in silence, hold the last gain
     if (dryMeanSquare > silenceThreshold && wetMeanSquare > 0.0f)
