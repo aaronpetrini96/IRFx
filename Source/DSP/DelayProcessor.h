@@ -47,5 +47,6 @@ private:
     float prevFilteredR = 0.0f;
 
     float getDelayInSamples() const;
+    juce::SmoothedValue<float> smoothedDelaySamples;
 };
 

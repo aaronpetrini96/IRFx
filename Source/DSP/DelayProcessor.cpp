@@ -18,8 +18,8 @@ void DelayProcessor::prepare(double newSampleRate, int samplesPerBlock, int numC
 {
     sampleRate = newSampleRate;
     const int maxDelaySamples = static_cast<int>(sampleRate * 4.0); // up to 4 sec delay
-//    delayBuffer.setSize(numChannels, maxDelaySamples);
     delayBuffer.setSize(2, maxDelaySamples); // Stereo buffer for ping-pong
+    smoothedDelaySamples.reset(sampleRate, 0.3);   // 300 ms glide on time changes
     reset();
 }
 
@@ -29,6 +29,7 @@ void DelayProcessor::reset()
     writePosition = 0;
     prevFilteredL = 0.f;
     prevFilteredR = 0.f;
+    smoothedDelaySamples.setCurrentAndTargetValue(getDelayInSamples());
 }
 
 float DelayProcessor::getDelayInSamples() const
@@ -64,7 +65,7 @@ float DelayProcessor::getDelayInSamples() const
 
 void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, bool isMono)
 {
-    float delaySamples = getDelayInSamples();
+    smoothedDelaySamples.setTargetValue(getDelayInSamples());
     int bufferSize = delayBuffer.getNumSamples();
 
     auto* leftDelayData = delayBuffer.getWritePointer(0);
@@ -73,9 +74,7 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
     auto* leftChannelData = buffer.getWritePointer(0);
     auto* rightChannelData = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
 
-    
-//    float prevFilteredL = 0.0f;
-//    float prevFilteredR = 0.0f;
+
     const float filterCoeff = 0.2f;  // Adjust for tone darkness
 
     int localWritePos = writePosition;
@@ -85,10 +84,14 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
 
     for (int i = 0; i < numSamples; ++i)
     {
-        int delayReadPos = (localWritePos + bufferSize - static_cast<int>(delaySamples)) % bufferSize;
+        const auto delaySamples = smoothedDelaySamples.getNextValue();
+        const auto delayInt = static_cast<int>(delaySamples);
+        const auto frac = delaySamples - static_cast<float>(delayInt);
+        const int readPosA = (localWritePos + bufferSize - delayInt) % bufferSize;
+        const int readPosB = (readPosA + bufferSize - 1) % bufferSize;
 
-        float delayedL = leftDelayData[delayReadPos];
-        float delayedR = rightDelayData[delayReadPos];
+        float delayedL = leftDelayData[readPosA]  + frac * (leftDelayData[readPosB]  - leftDelayData[readPosA]);
+        float delayedR = rightDelayData[readPosA] + frac * (rightDelayData[readPosB] - rightDelayData[readPosA]);
 
         if (this->mode == Mode::Tape)
         {

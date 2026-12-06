@@ -81,7 +81,7 @@ IRFxAudioProcessor::IRFxAudioProcessor()
         {saturationMixParam, &saturationMixParamSmoother},
         {delayMixParam, &delayMixParamSmoother},
         {delayFeedbackParam, &delayFeedbackParamSmoother},
-        {delayTimeParam, &delayTimeParamSmoother},
+        // {delayTimeParam, &delayTimeParamSmoother},
         {inputGainParam, &inputGainParamSmoother},
         {outputGainParam, &outputGainParamSmoother},
     };
@@ -212,8 +212,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 0.f));
     names = ParamNames::getDelayFeedbackNames();
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 30.f));
+    // names = ParamNames::getDelayTimeNames();
+    // params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(1.f, 2000.f, 1.f, 0.5f), 375.f));
+    //
     names = ParamNames::getDelayTimeNames();
-    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(1.f, 2000.f, 1.f, 0.5f), 375.f));
+    juce::NormalisableRange<float> delayTimeRange(20.f, 1000.f, 1.f);
+    delayTimeRange.setSkewForCentre(150.f);   // slapback range around the knob centre
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, delayTimeRange, 375.f));
     names = ParamNames::getDelayModeNames();
     juce::StringArray delayModes;
     delayModes.add("Digital");
@@ -520,9 +525,7 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         //========================    DELAY part    ========================
         if (!delayBypassParam->get())
         {
-            if (! wasDelayActive)
-                delayInstance.reset();
-            wasDelayActive = true;
+
             bool delayIsMono = !outputIsStereo;
             delayInstance.setFeedback(delayFeedbackParamSmoother.getCurrentValue());
             delayInstance.setMix(delayMixParamSmoother.getCurrentValue());
@@ -538,8 +541,11 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
                         delayInstance.setHostBpm(position->getBpm().orFallback(120.0));
             }
             else
-                delayInstance.setDelayTime(delayTimeParamSmoother.getCurrentValue());
+                delayInstance.setDelayTime(delayTimeParam->get());
 
+            if (! wasDelayActive)
+                delayInstance.reset();
+            wasDelayActive = true;
             delayInstance.process(buffer, buffer.getNumSamples(), delayIsMono);
         }
         else

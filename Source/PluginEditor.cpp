@@ -57,11 +57,6 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
     delayModeBox.setLookAndFeel(ComboBoxLookAndFeel::get());
     delayModeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(audioProcessor.apvts, ParamNames::getDelayModeNames().id, delayModeBox);
 
-
-
-
-
-
 //    MODE LABEL
     satModeLabel.setText("Mode", juce::dontSendNotification);
     satModeLabel.setJustificationType(juce::Justification::centred);
