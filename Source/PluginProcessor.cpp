@@ -79,9 +79,6 @@ IRFxAudioProcessor::IRFxAudioProcessor()
         {highEQGainParam, &highEQGainParamSmoother},
         {saturationDriveParam, &saturationDriveParamSmoother},
         {saturationMixParam, &saturationMixParamSmoother},
-        {delayMixParam, &delayMixParamSmoother},
-        {delayFeedbackParam, &delayFeedbackParamSmoother},
-        // {delayTimeParam, &delayTimeParamSmoother},
         {inputGainParam, &inputGainParamSmoother},
         {outputGainParam, &outputGainParamSmoother},
     };
@@ -212,9 +209,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 0.f));
     names = ParamNames::getDelayFeedbackNames();
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 30.f));
-    // names = ParamNames::getDelayTimeNames();
-    // params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(1.f, 2000.f, 1.f, 0.5f), 375.f));
-    //
     names = ParamNames::getDelayTimeNames();
     juce::NormalisableRange<float> delayTimeRange(20.f, 1000.f, 1.f);
     delayTimeRange.setSkewForCentre(150.f);   // slapback range around the knob centre
@@ -525,28 +519,23 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         //========================    DELAY part    ========================
         if (!delayBypassParam->get())
         {
-
-            bool delayIsMono = !outputIsStereo;
-            delayInstance.setFeedback(delayFeedbackParamSmoother.getCurrentValue());
-            delayInstance.setMix(delayMixParamSmoother.getCurrentValue());
-            using Mode = DelayProcessor::Mode;
-            delayInstance.setMode(delayModeParam->getIndex() == 0 ? Mode::Digital : Mode::Tape);
-            bool isSync = delaySyncParam->get();
-            delayInstance.setSyncEnabled(isSync);
-            if (isSync)
-            {
-                delayInstance.setSubdivision(delayNoteParam->getIndex());
-                if (auto* playHead  = getPlayHead())
+            DelayProcessor::Settings delaySettings;
+            delaySettings.timeMs = delayTimeParam->get();
+            delaySettings.feedback = delayFeedbackParam->get() * 0.01f;
+            delaySettings.mix = delayMixParam->get() * 0.01f;
+            delaySettings.mode = static_cast<DelayProcessor::Mode>(delayModeParam->getIndex());
+            delaySettings.sync = delaySyncParam->get();
+            delaySettings.subdivision = delayNoteParam->getIndex();
+            delaySettings.mono = !outputIsStereo;
+            if (delaySettings.sync)
+                if (auto* playHead = getPlayHead())
                     if (const auto position = playHead->getPosition())
-                        delayInstance.setHostBpm(position->getBpm().orFallback(120.0));
-            }
-            else
-                delayInstance.setDelayTime(delayTimeParam->get());
-
+                        delaySettings.bpm = static_cast<float>(position->getBpm().orFallback(120.0));
+            delayInstance.setSettings(delaySettings);
             if (! wasDelayActive)
                 delayInstance.reset();
             wasDelayActive = true;
-            delayInstance.process(buffer, buffer.getNumSamples(), delayIsMono);
+            delayInstance.process(buffer, buffer.getNumSamples());
         }
         else
             wasDelayActive = false;

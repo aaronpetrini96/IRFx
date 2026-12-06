@@ -125,9 +125,6 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
     highEQGainParamSmoother,
     saturationDriveParamSmoother,
     saturationMixParamSmoother,
-    delayMixParamSmoother,
-    delayFeedbackParamSmoother,
-    // delayTimeParamSmoother,
     inputGainParamSmoother,
     outputGainParamSmoother;
     //=======================

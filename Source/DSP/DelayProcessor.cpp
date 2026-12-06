@@ -20,6 +20,10 @@ void DelayProcessor::prepare(double newSampleRate, int samplesPerBlock, int numC
     const int maxDelaySamples = static_cast<int>(sampleRate * 4.0); // up to 4 sec delay
     delayBuffer.setSize(2, maxDelaySamples); // Stereo buffer for ping-pong
     smoothedDelaySamples.reset(sampleRate, 0.3);   // 300 ms glide on time changes
+    for (const auto s : {&smoothedFeedback, &smoothedMix})
+    {
+        s->reset(sampleRate, 0.05);
+    }
     reset();
 }
 
@@ -30,17 +34,19 @@ void DelayProcessor::reset()
     prevFilteredL = 0.f;
     prevFilteredR = 0.f;
     smoothedDelaySamples.setCurrentAndTargetValue(getDelayInSamples());
+    smoothedFeedback.setCurrentAndTargetValue(settings.feedback);
+    smoothedMix.setCurrentAndTargetValue(settings.mix);
 }
 
 float DelayProcessor::getDelayInSamples() const
 {
-    if (syncEnabled)
+    if (settings.sync)
     {
         // Calculate beat duration
-        double beatTimeSec = 60.0 / static_cast<double>(hostBpm);
+        double beatTimeSec = 60.0 / static_cast<double>(settings.bpm);
         double delayTimeSec = beatTimeSec;
 
-        switch (subdivisionIndex)
+        switch (settings.subdivision)
         {
             case 0: delayTimeSec = beatTimeSec * 4.0; break;          // 1/1
             case 1: delayTimeSec = beatTimeSec * 2.0; break;          // 1/2
@@ -58,14 +64,13 @@ float DelayProcessor::getDelayInSamples() const
     }
     else
     {
-        float delaySamples = delayTimeMs / 1000.0f * static_cast<float>(sampleRate);
+        float delaySamples = settings.timeMs / 1000.0f * static_cast<float>(sampleRate);
         return juce::jlimit(1.0f, static_cast<float>(delayBuffer.getNumSamples()) - 1.0f, delaySamples);
     }
 }
 
-void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, bool isMono)
+void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples)
 {
-    smoothedDelaySamples.setTargetValue(getDelayInSamples());
     int bufferSize = delayBuffer.getNumSamples();
 
     auto* leftDelayData = delayBuffer.getWritePointer(0);
@@ -84,7 +89,10 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
 
     for (int i = 0; i < numSamples; ++i)
     {
+        const auto mix = smoothedMix.getNextValue();
+        const auto feedback = smoothedFeedback.getNextValue();
         const auto delaySamples = smoothedDelaySamples.getNextValue();
+
         const auto delayInt = static_cast<int>(delaySamples);
         const auto frac = delaySamples - static_cast<float>(delayInt);
         const int readPosA = (localWritePos + bufferSize - delayInt) % bufferSize;
@@ -93,7 +101,7 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
         float delayedL = leftDelayData[readPosA]  + frac * (leftDelayData[readPosB]  - leftDelayData[readPosA]);
         float delayedR = rightDelayData[readPosA] + frac * (rightDelayData[readPosB] - rightDelayData[readPosA]);
 
-        if (this->mode == Mode::Tape)
+        if (settings.mode == Mode::Tape)
         {
             // Stronger low-pass filtering on delayed signals
             prevFilteredL = (1.0f - filterCoeff) * prevFilteredL + filterCoeff * delayedL;
@@ -104,7 +112,6 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
             delayedR = std::tanh(prevFilteredR * 1.5f);
         }
 
-//        float inputSampleL = numInputChannels > 0 ? buffer.getReadPointer(0)[i] : 0.0f;
         float inputSampleL = readL[i];
         float inputSampleR = readR[i];
 
@@ -114,7 +121,7 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
         float wetL = 0.0f;
         float wetR = 0.0f;
 
-        if (isMono)
+        if (settings.mono)
         {
             // Mono delay: average inputs, write same feedback to both delay buffers
             float monoInput = 0.5f * (inputSampleL + inputSampleR);
@@ -125,7 +132,7 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
 
             // Saturate feedback if tape mode
             float feedbackSample = monoInput + monoDelayed * feedback;
-            if (this->mode == Mode::Tape)
+            if (settings.mode == Mode::Tape)
                 feedbackSample = std::tanh(feedbackSample * 1.5f);
 
             leftDelayData[localWritePos] = feedbackSample;
@@ -140,7 +147,7 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
             float feedbackSampleL = delayedR * feedback;
             float feedbackSampleR = monoInput + delayedL * feedback;
 
-            if (this->mode == Mode::Tape)
+            if (settings.mode == Mode::Tape)
             {
                 feedbackSampleL = std::tanh(feedbackSampleL * 1.5f);
                 feedbackSampleR = std::tanh(feedbackSampleR * 1.5f);
@@ -160,34 +167,14 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples, b
     writePosition = (writePosition + numSamples) % bufferSize;
 }
 
-void DelayProcessor::setDelayTime(float timeMs)
+void DelayProcessor::setSettings(const Settings &newSettings)
 {
-    delayTimeMs = timeMs;
-}
-void DelayProcessor::setFeedback(float fb)
-{
-    fb *= 0.01f;
-    feedback = juce::jlimit(0.0f, 0.99f, fb);
-}
-void DelayProcessor::setMix(float m)
-{
-    m *= 0.01f;
-    mix = juce::jlimit(0.0f, 1.0f, m);
-}
-void DelayProcessor::setMode(Mode newMode)
-{
-    mode = newMode;
-}
-void DelayProcessor::setSyncEnabled(bool enabled)
-{
-    syncEnabled = enabled;
-}
-void DelayProcessor::setHostBpm(float bpm)
-{
-    hostBpm = bpm;
-}
-void DelayProcessor::setSubdivision(int idx)
-{
-    subdivisionIndex = idx;
+    settings = newSettings;
+    settings.feedback = juce::jlimit(0.f, 0.99f, settings.feedback);
+    settings.mix = juce::jlimit(0.f, 1.f, settings.mix);
+    settings.bpm = juce::jmax(1.f, settings.bpm);
+    smoothedFeedback.setTargetValue(settings.feedback);
+    smoothedMix.setTargetValue(settings.mix);
+    smoothedDelaySamples.setTargetValue(getDelayInSamples());
 }
 
