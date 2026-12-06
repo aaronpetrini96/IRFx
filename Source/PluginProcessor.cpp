@@ -511,7 +511,7 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         //========================    SATURATION part    ========================
         
         auto drive = saturationDriveParamSmoother.getCurrentValue();
-        if (!saturationBypassParam->get() && drive > 0.f)
+        if (!saturationBypassParam->get())
         {
             const float mix = saturationMixParamSmoother.getCurrentValue() * 0.01f;
             saturationInstance.processBlock(buffer, drive, saturationModeParam->getIndex(), mix);

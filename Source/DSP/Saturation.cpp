@@ -38,28 +38,38 @@ void Saturation::prepare(const juce::dsp::ProcessSpec& spec)
 
     wetBuffer.setSize(static_cast<int>(numChannels), static_cast<int>(spec.maximumBlockSize));
     wetBuffer.clear();
+    sampleRate    = spec.sampleRate;
+    dryMeanSquare  = 0.0f;
+    wetMeanSquare = 0.0f;
+    autoGain.reset(spec.sampleRate, 0.05);   // 50 ms ramp between gain updates
+    autoGain.setCurrentAndTargetValue(1.0f);
 }
 
 void Saturation::reset()
 {
-    for (auto& filter : preFilters) filter.reset();
-    for (auto& filter : postFilters) filter.reset();
+    for (size_t ch = 0; ch < preFilters.size(); ++ch)
+    {
+        preFilters[ch].reset();
+        postFilters[ch].reset();
+    }
+
+    dryMeanSquare  = 0.0f;
+    wetMeanSquare = 0.0f;
+    autoGain.setCurrentAndTargetValue(1.0f);
 }
 
-float Saturation::processSample(float x, float drive, Type type)
+float Saturation::saturate(float x, Type type)
 {
-    float mappedDrive = juce::jmap(drive, 0.0f, 12.0f, 1.0f, 10.0f);
-    x *= mappedDrive;
-    
+    // tanh(x + a*x^3): a higher 'a' clips harder
+    float a = 0.0f;
     switch (type)
     {
-        case Type::Neve: return neve(x) * gainFactor;
-        case Type::SSL:  return ssl(x) * gainFactor;
-        case Type::API:  return api(x) * gainFactor;
-        default:         return x;
+    case Type::SSL:  a = 0.0f; break;   // plain tanh soft clip
+    case Type::Neve: a = 0.1f; break;
+    case Type::API:  a = 0.3f; break;   // hardest knee
     }
+    return std::tanh(x + a * x * x * x);
 }
-
 
 void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int typeIndex, float mix)
 {
@@ -81,9 +91,12 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
     }
 
     jassert(numSamples <= wetBuffer.getNumSamples());
+    const auto driveGain = juce::jmap(drive, 0.f, 12.f, 1.0f, 10.f);
+    const auto compensation = referenceLevel / saturate(driveGain * referenceLevel, currentType);
+
     for (int ch = 0; ch < numChannels; ++ch)
     {
-        float* drySamples = buffer.getWritePointer(ch);
+        const float* drySamples = buffer.getWritePointer(ch);
         float* wetSamples = wetBuffer.getWritePointer(ch);
 
         // Wet path starts as a copy of the dry signal
@@ -97,12 +110,43 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
         // Pre-EQ -> shaper -> post-EQ, all on the wet path only
         preFilters[static_cast<size_t>(ch)].process(wetCtx);
         for (int i = 0; i < numSamples; ++i)
-            wetSamples[i] = processSample(wetSamples[i], drive, currentType);
+        {
+            wetSamples[i] = saturate(wetSamples[i] * driveGain, currentType) * compensation;
+        }
         postFilters[static_cast<size_t>(ch)].process(wetCtx);
+    }
 
-        // Dry/wet mix: at mix 0 the output is the untouched dry signal
-        for (int i = 0; i < numSamples; ++i)
-            drySamples[i] = drySamples[i] * (1.0f - mix) + wetSamples[i] * mix;
+    float dryBlockRMS {0.f};
+    float wetBlockRMS {0.f};
+    for (int ch = 0; ch < numChannels; ++ch)
+    {
+        const auto dryRMS = buffer.getRMSLevel(ch, 0, numSamples);
+        const auto wetRMS = wetBuffer.getRMSLevel(ch, 0, numSamples);
+        dryBlockRMS += dryRMS * dryRMS;
+        wetBlockRMS += wetRMS * wetRMS;
+    }
+    ryBlockMS /= static_cast<float>(numChannels);
+    wetBlockMS /= static_cast<float>(numChannels);
+
+    // Follow both levels over ~300 ms, whatever the block size
+    const float coeff = std::exp(-static_cast<float>(numSamples) / (rmsTimeSeconds * static_cast<float>(sampleRate)));
+    dryMeanSquare = coeff * dryMeanSquare + (1.0f - coeff) * dryBlockMS;
+    wetMeanSquare = coeff * wetMeanSquare + (1.0f - coeff) * wetBlockMS;
+
+    // Gain that brings the wet back to the dry level; in silence, hold the last gain
+    if (dryMeanSquare > silenceThreshold && wetMeanSquare > 0.0f)
+        autoGain.setTargetValue(juce::jlimit(1.0f / maxAutoGain, maxAutoGain,
+                                             std::sqrt(dryMeanSquare / wetMeanSquare)));
+
+    // Dry/wet mix, with the auto-gain on the wet path
+    auto* const* dryChannels = buffer.getArrayOfWritePointers();
+    auto* const* wetChannels = wetBuffer.getArrayOfReadPointers();
+
+    for (int i = 0; i < numSamples; ++i)
+    {
+        const float wetGain = autoGain.getNextValue() * mix;
+        for (int ch = 0; ch < numChannels; ++ch)
+            dryChannels[ch][i] = dryChannels[ch][i] * (1.0f - mix) + wetChannels[ch][i] * wetGain;
     }
 }
 
@@ -122,27 +166,3 @@ void Saturation::resizeAndPrepareFiltersIfNeeded(int numChannels, double sr)
         postFilters[ch].state = Coefficients::makeLowPass(sampleRate, 15000.f);
     }
 }
-
-float Saturation::neve(float x)
-{
-    //    Asymmetric Dist
-    float asym = 0.1f * x * x * x;
-    float saturated = std::tanh(x + asym);
-    return saturated * 0.7f; // attenuation to avoid over-brightening
-}
-
-float Saturation::ssl(float x)
-{
-    // Pure symmetrical soft clip, no asymmetry
-    float saturated = std::tanh(x);
-    return saturated * 0.7f; // attenuation to avoid over-brightening
-}
-
-float Saturation::api(float x)
-{
-    // Stronger asymmetry, more "bite"
-    float asym = 0.3f * x * x * x;
-    float saturated = std::tanh(x + asym);
-    return saturated * 0.7f; // attenuation to avoid over-brightening
-}
-

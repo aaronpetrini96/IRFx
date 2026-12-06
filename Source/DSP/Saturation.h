@@ -25,7 +25,7 @@ public:
 
     void prepare(const juce::dsp::ProcessSpec& spec);
     void reset();
-    float processSample(float x, float drive, Type type);
+    float saturate(float x, Type type);
     void processBlock(juce::AudioBuffer<float>& buffer, float drive, int typeIndex, float mix);
     void resizeAndPrepareFiltersIfNeeded(int numChannels, double sr);
 
@@ -35,13 +35,21 @@ private:
     juce::dsp::ProcessorDuplicator<Filter, Coefficients> saturationPreEQ, saturationPostEQ;
     std::vector<juce::dsp::ProcessorDuplicator<Filter, Coefficients>> preFilters, postFilters;
     Type currentType { Type::Neve };
-
+    double sampleRate {44100.0};
     juce::AudioBuffer<float> wetBuffer;
+    static constexpr float referenceLevel = 0.25f;
 
-    float neve(float x);
-    float ssl(float x);
-    float api(float x);
-    float gainReductionDb = -6.0f;
-    float gainFactor = std::pow(10.f, (gainReductionDb)/20.f); //Reduce output to match previous level
-    double sampleRate = 44100.0;
+    float dryMeanSquare {0.f};
+    float wetMeanSquare {0.f};
+    juce::SmoothedValue<float> autoGain {1.f};
+    static constexpr float rmsTimeSeconds {0.3f};
+    static constexpr float silenceThreshold {1.0e-6f};
+    static constexpr float maxAutoGain {4.f};
+
+    // float neve(float x);
+    // float ssl(float x);
+    // float api(float x);
+    // float gainReductionDb = -6.0f;
+    // float gainFactor = std::pow(10.f, (gainReductionDb)/20.f); //Reduce output to match previous level
+
 };
