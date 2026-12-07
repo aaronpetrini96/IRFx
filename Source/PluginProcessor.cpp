@@ -280,7 +280,7 @@ void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     toneStackInstance.prepare(spec);
     saturationInstance.prepare(spec);
     
-    delayInstance.prepare(sampleRate, samplesPerBlock, getTotalNumOutputChannels());
+    delayInstance.prepare(sampleRate);
     
     for (auto* buffer : {&dryBuffer, &tempBuffer, &pluginDryBuffer})
         buffer->setSize(getTotalNumOutputChannels(), samplesPerBlock);

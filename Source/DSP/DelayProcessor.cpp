@@ -10,7 +10,7 @@
 
 #include "DelayProcessor.h"
 
-void DelayProcessor::prepare(double newSampleRate, int samplesPerBlock, int numChannels)
+void DelayProcessor::prepare(double newSampleRate)
 {
     sampleRate = newSampleRate;
     const int maxDelaySamples = static_cast<int>(sampleRate * 4.0); // up to 4 sec delay
@@ -136,8 +136,8 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples)
         }
         else
         {
-            wetL = delayedR * mix * 0.707f;
-            wetR = delayedL * mix * 0.707f;
+            wetL = delayedR * mix;
+            wetR = delayedL * mix;
 
             const float monoInput = 0.5f * (inputSampleL + inputSampleR);
             float feedbackSampleL = delayedR * feedback;

@@ -28,7 +28,7 @@ public:
         bool mono = false;
     };
 
-    void prepare(double sampleRate, int samplesPerBlock, int numChannels);
+    void prepare(double sampleRate);
     void reset();
     void process(juce::AudioBuffer<float>& buffer, int numSamples);
     void setSettings(const Settings& newSettings);
