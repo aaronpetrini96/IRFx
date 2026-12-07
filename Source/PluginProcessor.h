@@ -48,6 +48,7 @@ public:
     bool producesMidi() const override;
     bool isMidiEffect() const override;
     double getTailLengthSeconds() const override;
+    juce::AudioProcessorParameter* getBypassParameter() const override {return  pluginBypassParam;}
     
     //==============================================================================
     int getNumPrograms() override;
