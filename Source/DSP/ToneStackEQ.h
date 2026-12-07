@@ -8,6 +8,7 @@
 class ToneStackEQ
 {
 public:
+    ToneStackEQ() = default;
     struct Settings
     {
         float lowGainDb = 0.f;

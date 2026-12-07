@@ -16,6 +16,7 @@
 #include "DSP/IRLoader.h"
 #include "DSP/IRCutFilters.h"
 #include "DSP/ToneStackEQ.h"
+#include "Utils/AASmoothedCrossFade.h"
 
 //==============================================================================
 /**
@@ -114,33 +115,22 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
     
     //======================= SMOOTHED PARAMS =======================
     juce::SmoothedValue<float>
-    lowCutFreqParamSmoother,
-    highCutFreqParamSmoother,
-    ir1LevelParamSmoother,
-    ir2LevelParamSmoother,
-    ir1PanParamSmoother,
-    ir2PanParamSmoother,
-    lowEQGainParamSmoother,
-    midEQGainParamSmoother,
-    midEQFreqParamSmoother,
-    highEQGainParamSmoother,
-    saturationDriveParamSmoother,
-    saturationMixParamSmoother,
-    inputGainParamSmoother,
-    outputGainParamSmoother;
+    lowCutFreqParamSmoother, highCutFreqParamSmoother,
+    ir1LevelParamSmoother, ir2LevelParamSmoother,
+    ir1PanParamSmoother, ir2PanParamSmoother,
+    lowEQGainParamSmoother, midEQGainParamSmoother, midEQFreqParamSmoother, highEQGainParamSmoother,
+    saturationDriveParamSmoother, saturationMixParamSmoother,
+    inputGainParamSmoother, outputGainParamSmoother;
     //=======================
     
     juce::dsp::ProcessSpec spec;
     IRLoader irLoader1, irLoader2;
+    juce::File irFile1ToLoad, irFile2ToLoad;
     
     std::atomic<bool> clipFlagIn { false };
     std::atomic<bool> clipFlagOut { false };
     std::atomic<float> inputLevelLeft { 0.f }, inputLevelRight { 0.f };
     std::atomic<float> outputLevelLeft { 0.f }, outputLevelRight { 0.f };
-    
-    juce::File irFile1ToLoad;
-    juce::File irFile2ToLoad;
-    
     juce::String currentPresetName;
 
 private:
@@ -148,9 +138,15 @@ private:
     void processIRLoader(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
     void processSaturation(juce::AudioBuffer<float>& buffer);
     void processDelay(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
-    
-    bool wasDelayActive {false};
-    bool wasIRSectionActive {false};
+
+    IRCutFilters irCutFilters;
+    ToneStackEQ toneStackInstance;
+    Saturation saturationInstance;
+    DelayProcessor delayInstance;
+
+    AASmoothedCrossFade pluginBypassFade, irLoaderFade, toneStackBypassFade, saturationBypassFade, delayBypassFade;
+    juce::AudioBuffer<float> dryBuffer;
+    juce::AudioBuffer<float> pluginDryBuffer;
     juce::AudioBuffer<float> tempBuffer;
 
     juce::dsp::Gain<float> inputGain, outputGain;
@@ -167,11 +163,26 @@ private:
         gain.process(ctx);
     }
 
-    IRCutFilters irCutFilters;
-    ToneStackEQ toneStackInstance;
-    Saturation saturationInstance;
-    DelayProcessor delayInstance;
-    
+    template<typename ResetFunction, typename ProcessFunction>
+    void processWithBypassFade(AASmoothedCrossFade& bypassFade, bool isBypassed, juce::AudioBuffer<float>& buffer,
+                               juce::AudioBuffer<float>& dryCopy, ResetFunction&& resetSection, ProcessFunction&& processSection)
+    {
+        isBypassed ? bypassFade.fadeToSignalA() : bypassFade.fadeToSignalB();
+        if (! bypassFade.isFading())
+        {
+            if (! isBypassed)
+                processSection();
+            return;
+        }
+
+        dryCopy.makeCopyOf(buffer, true);
+        processSection();
+        bypassFade.process(dryCopy.getArrayOfReadPointers(), buffer.getArrayOfWritePointers(),
+                           buffer.getNumChannels(), buffer.getNumSamples());
+        if (isBypassed && ! bypassFade.isFading())
+            resetSection();
+    }
+
 //  ======== PARAMETERS FUNCTIONS ========
     template <typename ParamType>
     ParamType* getParam(const juce::String& paramID)

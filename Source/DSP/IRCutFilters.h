@@ -8,6 +8,7 @@
 class IRCutFilters
 {
 public:
+    IRCutFilters() = default;
     struct Settings
     {
         float lowCutHz = 20.f;
