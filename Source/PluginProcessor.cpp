@@ -289,16 +289,8 @@ void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     
     gain.prepare(spec);
     gain.setGainDecibels(-12.f);
-    
-    juce::dsp::ProcessSpec monoSpec = spec;
-    monoSpec.numChannels = 1;  // IMPORTANT: mono
-    
-    for (int i = 0; i < getTotalNumOutputChannels(); ++i)
-    {
-        irEQMonoChainArray[i].reset();
-        irEQMonoChainArray[i].prepare(monoSpec);
-    }
 
+    irCutFilters.prepare(spec);
     toneStackInstance.prepare(spec);
     saturationInstance.prepare(spec);
     
@@ -403,14 +395,7 @@ void IRFxAudioProcessor::processIRLoader(juce::AudioBuffer<float>& buffer, bool 
             applyGain(buffer, irMakeupGain);
         }
 
-        // Apply EQ to final buffer
-        const juce::dsp::AudioBlock<float> eqBlock(buffer);
-        for (size_t ch {0}; ch < static_cast<size_t>(buffer.getNumChannels()); ++ch)
-        {
-            auto eqBlockCh = eqBlock.getSingleChannelBlock(ch);
-            juce::dsp::ProcessContextReplacing<float> eqContextCh(eqBlockCh);
-            irEQMonoChainArray[ch].process(eqContextCh);
-        }
+        irCutFilters.process(buffer);
     }
     else
         wasIRSectionActive = false;

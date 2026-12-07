@@ -14,6 +14,7 @@
 #include "DSP/DelayProcessor.h"
 #include "DSP/EqualPowerPan.h"
 #include "DSP/IRLoader.h"
+#include "DSP/IRCutFilters.h"
 #include "DSP/ToneStackEQ.h"
 
 //==============================================================================
@@ -42,7 +43,6 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
     
     //==============================================================================
     const juce::String getName() const override;
-    
     bool acceptsMidi() const override;
     bool producesMidi() const override;
     bool isMidiEffect() const override;
@@ -167,11 +167,7 @@ private:
         gain.process(ctx);
     }
 
-    using Filter = juce::dsp::IIR::Filter<float>;
-    using Coefficients = juce::dsp::IIR::Coefficients<float>;
-    using irEQMonoChain = juce::dsp::ProcessorChain<Filter, Filter>;
-    std::array<irEQMonoChain, 2> irEQMonoChainArray;
-
+    IRCutFilters irCutFilters;
     ToneStackEQ toneStackInstance;
     Saturation saturationInstance;
     DelayProcessor delayInstance;
