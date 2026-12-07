@@ -43,7 +43,7 @@ private:
     float prevFilteredL = 0.0f;
     float prevFilteredR = 0.0f;
     float tapeFilterCoeff {0.2f};
-    static constexpr float tapeFilterCutoffFreq {2500.f};p
+    static constexpr float tapeFilterCutoffFreq {2500.f};
 
     float getDelayInSamples() const;
     juce::SmoothedValue<float> smoothedDelaySamples;
