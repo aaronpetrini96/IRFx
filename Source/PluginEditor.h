@@ -141,9 +141,9 @@ private:
 
 //    DELAY Options
     juce::TextButton delaySyncButton {"Sync"};
-    juce::ComboBox delayMonoStereoBox, delayModeBox;
+    juce::ComboBox delayModeBox;
     bool isSyncOn {false};
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> delayMonoStereoAttachment, delayModeAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> delayModeAttachment;
 
     void updateDelaySyncState();
 

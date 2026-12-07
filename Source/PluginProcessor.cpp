@@ -262,7 +262,6 @@ void IRFxAudioProcessor::updateParams()
     toneStackInstance.setSettings(toneStackSettings);
 }
 //==============================================================================
-//==============================================================================
 void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     spec.maximumBlockSize = static_cast<juce::uint32>(samplesPerBlock);
@@ -276,9 +275,6 @@ void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
         gainProcessor->prepare(spec);
         gainProcessor->setRampDurationSeconds(smoothingTime);
     }
-    
-    gain.prepare(spec);
-    gain.setGainDecibels(-12.f);
 
     irCutFilters.prepare(spec);
     toneStackInstance.prepare(spec);
@@ -327,8 +323,7 @@ bool IRFxAudioProcessor::isBusesLayoutSupported(const BusesLayout &layouts) cons
     const auto stereo = juce::AudioChannelSet::stereo();
     const auto mainIn = layouts.getMainInputChannelSet();
     const auto mainOut = layouts.getMainOutputChannelSet();
-    
-//    if (mainIn == mono && mainOut == mono) {return true;}
+
     if (mainIn == mono && mainOut == stereo) {return true;}
     if (mainIn == stereo && mainOut == stereo) {return true;}
     
@@ -415,16 +410,6 @@ void IRFxAudioProcessor::processDelay(juce::AudioBuffer<float>& buffer, bool out
     delayInstance.process(buffer, buffer.getNumSamples());
 }
 
-float computeRMS(const float* data, size_t numSamples)
-{
-    float sumSquares = 0.0f;
-    for (size_t i = 0; i < numSamples; ++i)
-        sumSquares += data[i] * data[i];
-
-    return std::sqrt(sumSquares / (float)numSamples);
-}
-
-
 bool clipDetection(juce::AudioBuffer<float>& buffer)
 {
     bool isClipping = false;
@@ -456,8 +441,8 @@ void storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight
 void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
-    [[maybe_unused]] const int totalNumInputChannels  = getTotalNumInputChannels();
-    [[maybe_unused]] const int totalNumOutputChannels = getTotalNumOutputChannels();
+    const int totalNumInputChannels  = getTotalNumInputChannels();
+    const int totalNumOutputChannels = getTotalNumOutputChannels();
 
     if (totalNumInputChannels == 1 && totalNumOutputChannels == 2)
     {

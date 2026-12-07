@@ -27,7 +27,6 @@ public:
 
 
 private:
-//    const float pi = juce::MathConstants<float>::pi;
     bool isClipping = false;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GainSlider)
 };

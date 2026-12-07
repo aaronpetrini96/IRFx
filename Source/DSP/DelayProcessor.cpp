@@ -10,10 +10,6 @@
 
 #include "DelayProcessor.h"
 
-DelayProcessor::DelayProcessor()
-{
-}
-
 void DelayProcessor::prepare(double newSampleRate, int samplesPerBlock, int numChannels)
 {
     sampleRate = newSampleRate;

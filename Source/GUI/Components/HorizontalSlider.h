@@ -52,7 +52,6 @@ void drawLinearSliderThumb (juce::Graphics& g, int x, int y, int width, int heig
 
 juce::Slider slider;
 juce::AudioProcessorValueTreeState::SliderAttachment attachment;
-juce::Label label;
 
 
 private:

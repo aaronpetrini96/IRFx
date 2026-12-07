@@ -38,10 +38,6 @@ GainSlider::GainSlider(const juce::String& text,
     
     // Initialize clipping flag to false (no clipping by default)
     isClipping = false;
-    
-//    slider.setRotaryParameters(1.25f*pi, 2.75f*pi, true);
-//    slider.getProperties().set("drawFromMiddle", drawFromMiddle);
-
 }
 
 GainSlider::~GainSlider()

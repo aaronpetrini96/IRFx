@@ -33,13 +33,6 @@ HorizontalSlider::HorizontalSlider(const juce::String& text,
     slider.setBounds(0, 0, 210, 30);
     addAndMakeVisible(slider);
      
-//    label.setText(text, juce::NotificationType::dontSendNotification);
-//    label.setJustificationType(juce::Justification::horizontallyCentred);
-//    label.setColour(juce::Label::ColourIds::outlineColourId, juce::Colours::transparentBlack);
-//    label.setBorderSize(juce::BorderSize<int>{0, 0, 2, 0});
-//    label.attachToComponent(&slider, false);
-//    addAndMakeVisible(label);
-    
     setSize(210, 30);
 
     

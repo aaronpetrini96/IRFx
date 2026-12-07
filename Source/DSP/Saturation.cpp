@@ -10,9 +10,6 @@
 
 #include "Saturation.h"
 
-Saturation::Saturation()
-{
-}
 void Saturation::prepare(const juce::dsp::ProcessSpec& spec)
 {
     const auto numChannels = static_cast<size_t>(spec.numChannels);
@@ -146,22 +143,5 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
         const float wetGain = autoGain.getNextValue() * currentMix;
         for (int ch = 0; ch < numChannels; ++ch)
             dryChannels[ch][i] = dryChannels[ch][i] * (1.0f - currentMix) + wetChannels[ch][i] * wetGain;
-    }
-}
-
-void Saturation::resizeAndPrepareFiltersIfNeeded(int numChannels, double sr)
-{
-    if ((int)preFilters.size() != numChannels)
-    {
-        preFilters.resize(numChannels);
-        postFilters.resize(numChannels);
-    }
-
-    sampleRate = sr;
-
-    for (int ch = 0; ch < numChannels; ++ch)
-    {
-        preFilters[ch].state = Coefficients::makeLowShelf(sampleRate, 150.f, 0.707f, juce::Decibels::decibelsToGain(2.f));
-        postFilters[ch].state = Coefficients::makeLowPass(sampleRate, 15000.f);
     }
 }

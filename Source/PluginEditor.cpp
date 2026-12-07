@@ -13,8 +13,6 @@
 IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
     : AudioProcessorEditor (&p), audioProcessor (p)
 {
-//    startTimerHz(30);
-
 //    HEADER
     addAndMakeVisible(headerPanel);
     headerPanel.onPresetSelected = [this] { restoreLoadedIRFiles(); };

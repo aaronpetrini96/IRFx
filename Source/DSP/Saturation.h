@@ -14,8 +14,6 @@
 class Saturation
 {
 public:
-    Saturation();
-    
     enum class Type
     {
         Neve = 0,
@@ -27,12 +25,10 @@ public:
     void reset();
     float saturate(float x, Type type);
     void processBlock(juce::AudioBuffer<float>& buffer, float drive, int typeIndex, float mix);
-    void resizeAndPrepareFiltersIfNeeded(int numChannels, double sr);
 
 private:
     using Coefficients = juce::dsp::IIR::Coefficients<float>;
     using Filter = juce::dsp::IIR::Filter<float>;
-    juce::dsp::ProcessorDuplicator<Filter, Coefficients> saturationPreEQ, saturationPostEQ;
     std::vector<juce::dsp::ProcessorDuplicator<Filter, Coefficients>> preFilters, postFilters;
     Type currentType { Type::Neve };
     double sampleRate {44100.0};

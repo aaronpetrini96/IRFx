@@ -28,7 +28,6 @@ public:
         bool mono = false;
     };
 
-    DelayProcessor();
     void prepare(double sampleRate, int samplesPerBlock, int numChannels);
     void reset();
     void process(juce::AudioBuffer<float>& buffer, int numSamples);

@@ -23,7 +23,7 @@
 */
 class IRFxAudioProcessor  : public juce::AudioProcessor
 {
-    public:
+public:
     //==============================================================================
     IRFxAudioProcessor();
     ~IRFxAudioProcessor() override;
@@ -125,7 +125,6 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
     
     juce::dsp::ProcessSpec spec;
     IRLoader irLoader1, irLoader2;
-    juce::File irFile1ToLoad, irFile2ToLoad;
     
     std::atomic<bool> clipFlagIn { false };
     std::atomic<bool> clipFlagOut { false };
@@ -151,10 +150,8 @@ private:
 
     juce::dsp::Gain<float> inputGain, outputGain;
     juce::dsp::Gain<float> ir1Gain, ir2Gain, irMakeupGain;
-    juce::dsp::Gain<float> gain;
 
     const double smoothingTime {0.05};
-    float mixIR1, mixIR2;
     float lastIR1Pan {0.f}, lastIR2Pan {0.f};
     template<typename T, typename U>
     void applyGain(T& buffer, U& gain)
