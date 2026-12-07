@@ -441,15 +441,10 @@ void storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight
 void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
-    const int totalNumInputChannels  = getTotalNumInputChannels();
-    const int totalNumOutputChannels = getTotalNumOutputChannels();
 
-    if (totalNumInputChannels == 1 && totalNumOutputChannels == 2)
-    {
-        const int numSamples = buffer.getNumSamples();
-        buffer.setSize(2, numSamples, true, true, true); // expand to stereo, keep content
-        buffer.copyFrom(1, 0, buffer.getReadPointer(0), numSamples); // copy left to right channel
-    }
+    if (getTotalNumInputChannels() == 1)
+        buffer.copyFrom(1, 0, buffer.getReadPointer(0), buffer.getNumSamples());
+
         
     updateSmootherFromParams(buffer.getNumSamples(), SmootherUpdateMode::liveInRealTime);
     updateParams();
