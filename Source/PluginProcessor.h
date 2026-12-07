@@ -14,6 +14,7 @@
 #include "DSP/DelayProcessor.h"
 #include "DSP/EqualPowerPan.h"
 #include "DSP/IRLoader.h"
+#include "DSP/ToneStackEQ.h"
 
 //==============================================================================
 /**
@@ -145,7 +146,6 @@ class IRFxAudioProcessor  : public juce::AudioProcessor
 private:
     void restoreIRsFromState();
     void processIRLoader(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
-    void processToneStack(juce::AudioBuffer<float>& buffer);
     void processSaturation(juce::AudioBuffer<float>& buffer);
     void processDelay(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
     
@@ -158,7 +158,6 @@ private:
     juce::dsp::Gain<float> gain;
 
     const double smoothingTime {0.05};
-    
     float mixIR1, mixIR2;
     template<typename T, typename U>
     void applyGain(T& buffer, U& gain)
@@ -173,10 +172,7 @@ private:
     using irEQMonoChain = juce::dsp::ProcessorChain<Filter, Filter>;
     std::array<irEQMonoChain, 2> irEQMonoChainArray;
 
-    using toneStackMonoChain = juce::dsp::ProcessorChain<Filter, Filter, Filter>;
-    std::array<toneStackMonoChain, 3> toneStackMonoChainAray;
-    float lowShelfGain, midPeakGain, midPeakFreq, highShelfGain;
-
+    ToneStackEQ toneStackInstance;
     Saturation saturationInstance;
     DelayProcessor delayInstance;
     

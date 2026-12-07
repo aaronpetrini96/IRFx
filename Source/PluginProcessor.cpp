@@ -154,7 +154,7 @@ void IRFxAudioProcessor::changeProgramName (int index, const juce::String& newNa
 juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createParameterLayout()
 {
     std::vector <std::unique_ptr<juce::RangedAudioParameter>> params;
-    const int versionHint = 1;
+    constexpr int versionHint = 1;
     
 //    IR Loader
     auto names = ParamNames::getIRBypassNames();
@@ -264,26 +264,12 @@ void IRFxAudioProcessor::updateParams()
     }
     
 //    EQ STACK
-    lowShelfGain = juce::Decibels::decibelsToGain(lowEQGainParamSmoother.getCurrentValue());
-    midPeakGain = juce::Decibels::decibelsToGain(midEQGainParamSmoother.getCurrentValue());
-    midPeakFreq = midEQFreqParamSmoother.getCurrentValue();
-    highShelfGain = juce::Decibels::decibelsToGain(highEQGainParamSmoother.getCurrentValue());
-    
-    auto lowEQCoefficients = ArrayCoefficients::makeLowShelf(sampleRate, 110.f, 0.707f, lowShelfGain);
-    
-    auto midEQCoefficients = ArrayCoefficients::makePeakFilter(sampleRate, midPeakFreq, 1.f, midPeakGain);
-    auto highEQCoefficients = ArrayCoefficients::makeHighShelf(sampleRate, 4500.f, 0.707f, highShelfGain);
-    
-    for (auto& chain : toneStackMonoChainAray)
-    {
-        auto& lowShelf = chain.template get<0>();
-        auto& midPeak = chain.template get<1>();
-        auto& highShelf = chain.template get<2>();
-        
-        *lowShelf.coefficients = lowEQCoefficients;
-        *midPeak.coefficients = midEQCoefficients;
-        *highShelf.coefficients = highEQCoefficients;
-    }
+    ToneStackEQ::Settings toneStackSettings;
+    toneStackSettings.lowGainDb = lowEQGainParamSmoother.getCurrentValue();
+    toneStackSettings.midGainDb = midEQGainParamSmoother.getCurrentValue();
+    toneStackSettings.highGainDb = highEQGainParamSmoother.getCurrentValue();
+    toneStackSettings.midFreqHz = midEQFreqParamSmoother.getCurrentValue();
+    toneStackInstance.setSettings(toneStackSettings);
 }
 //==============================================================================
 //==============================================================================
@@ -311,10 +297,9 @@ void IRFxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     {
         irEQMonoChainArray[i].reset();
         irEQMonoChainArray[i].prepare(monoSpec);
-        toneStackMonoChainAray[i].reset();
-        toneStackMonoChainAray[i].prepare(monoSpec);
     }
- 
+
+    toneStackInstance.prepare(spec);
     saturationInstance.prepare(spec);
     
     delayInstance.prepare(sampleRate, samplesPerBlock, getTotalNumOutputChannels());
@@ -429,20 +414,6 @@ void IRFxAudioProcessor::processIRLoader(juce::AudioBuffer<float>& buffer, bool 
     }
     else
         wasIRSectionActive = false;
-}
-
-void IRFxAudioProcessor::processToneStack(juce::AudioBuffer<float>& buffer)
-{
-    if (eqBypassParam->get() == false)
-    {
-        const juce::dsp::AudioBlock<float> toneStackBlock(buffer);
-        for (size_t ch {0}; ch < static_cast<size_t>(buffer.getNumChannels()); ++ch)
-        {
-            auto toneBlock = toneStackBlock.getSingleChannelBlock(ch);
-            juce::dsp::ProcessContextReplacing<float> context(toneBlock);
-            toneStackMonoChainAray[ch].process(context);
-        }
-    }
 }
 
 void IRFxAudioProcessor::processSaturation(juce::AudioBuffer<float>& buffer)
