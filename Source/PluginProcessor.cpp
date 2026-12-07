@@ -471,6 +471,8 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         inputGain.setGainDecibels(inputGainParamSmoother.getCurrentValue());
         applyGain(buffer, inputGain);
         storeMaxLevel(inputLevelLeft, inputLevelRight, buffer);
+        if (clipDetection(buffer))
+            clipFlagIn.store(true);
 
         processWithBypassFade(irLoaderFade, irLoaderBypassParam->get(), buffer, dryBuffer,
                               [this] { irLoader1.reset(); irLoader2.reset(); irCutFilters.reset(); },
