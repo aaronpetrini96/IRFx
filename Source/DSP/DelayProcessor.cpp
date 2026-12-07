@@ -13,6 +13,7 @@
 void DelayProcessor::prepare(double newSampleRate)
 {
     sampleRate = newSampleRate;
+    tapeFilterCoeff = 1.f - std::exp(-juce::MathConstants<float>::twoPi * tapeFilterCutoffFreq / static_cast<float>(sampleRate));
     const int maxDelaySamples = static_cast<int>(sampleRate * 4.0); // up to 4 sec delay
     delayBuffer.setSize(2, maxDelaySamples); // Stereo buffer for ping-pong
     smoothedDelaySamples.reset(sampleRate, 0.3);   // 300 ms glide on time changes
@@ -76,7 +77,6 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples)
     auto* rightChannelData = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
 
 
-    const float filterCoeff = 0.2f;  // Adjust for tone darkness
 
     int localWritePos = writePosition;
     
@@ -100,8 +100,8 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples)
         if (settings.mode == Mode::Tape)
         {
             // Stronger low-pass filtering on delayed signals
-            prevFilteredL = (1.0f - filterCoeff) * prevFilteredL + filterCoeff * delayedL;
-            prevFilteredR = (1.0f - filterCoeff) * prevFilteredR + filterCoeff * delayedR;
+            prevFilteredL = (1.0f - tapeFilterCoeff) * prevFilteredL + tapeFilterCoeff * delayedL;
+            prevFilteredR = (1.0f - tapeFilterCoeff) * prevFilteredR + tapeFilterCoeff * delayedR;
 
             // Saturate delayed signals for analog tape warmth
             delayedL = std::tanh(prevFilteredL * 1.5f);
