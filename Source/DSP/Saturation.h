@@ -42,14 +42,9 @@ private:
     float dryMeanSquare {0.f};
     float wetMeanSquare {0.f};
     juce::SmoothedValue<float> autoGain {1.f};
+    juce::SmoothedValue<float> smoothedMix {0.f};
+    float lastDriveGain {1.f}, lastCompensation {1.f};
     static constexpr float rmsTimeSeconds {0.3f};
     static constexpr float silenceThreshold {1.0e-6f};
     static constexpr float maxAutoGain {4.f};
-
-    // float neve(float x);
-    // float ssl(float x);
-    // float api(float x);
-    // float gainReductionDb = -6.0f;
-    // float gainFactor = std::pow(10.f, (gainReductionDb)/20.f); //Reduce output to match previous level
-
 };

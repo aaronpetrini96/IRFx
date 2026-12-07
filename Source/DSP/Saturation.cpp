@@ -13,14 +13,6 @@
 Saturation::Saturation()
 {
 }
-
-//void Saturation::prepare(const juce::dsp::ProcessSpec& spec)
-//{
-//    saturationPreEQ.state = Coefficients::makeLowShelf(spec.sampleRate, 150.f, 0.707f, juce::Decibels::decibelsToGain(2.f));
-//    saturationPostEQ.state = Coefficients::makeLowPass(spec.sampleRate, 15000.f);
-//    saturationPreEQ.prepare(spec);
-//    saturationPostEQ.prepare(spec);
-//}
 void Saturation::prepare(const juce::dsp::ProcessSpec& spec)
 {
     const auto numChannels = static_cast<size_t>(spec.numChannels);
@@ -43,6 +35,7 @@ void Saturation::prepare(const juce::dsp::ProcessSpec& spec)
     wetMeanSquare = 0.0f;
     autoGain.reset(spec.sampleRate, 0.05);   // 50 ms ramp between gain updates
     autoGain.setCurrentAndTargetValue(1.0f);
+    smoothedMix.reset(spec.sampleRate, 0.05);
 }
 
 void Saturation::reset()
@@ -80,8 +73,6 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
     jassert(numChannels == static_cast<int>(preFilters.size()));
     jassert(numChannels == static_cast<int>(postFilters.size()));
 
-//    resizeAndPrepareFiltersIfNeeded(numChannels, sampleRate);
-
     switch (typeIndex)
     {
         case 0: currentType = Type::Neve; break;
@@ -93,6 +84,8 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
     jassert(numSamples <= wetBuffer.getNumSamples());
     const auto driveGain = juce::jmap(drive, 0.f, 12.f, 1.0f, 10.f);
     const auto compensation = referenceLevel / saturate(driveGain * referenceLevel, currentType);
+    const auto driveGainStep = (driveGain - lastDriveGain) / static_cast<float>(numSamples);
+    const auto compensationStep = (compensation - lastCompensation) / static_cast<float>(numSamples);
 
     for (int ch = 0; ch < numChannels; ++ch)
     {
@@ -111,10 +104,14 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
         preFilters[static_cast<size_t>(ch)].process(wetCtx);
         for (int i = 0; i < numSamples; ++i)
         {
-            wetSamples[i] = saturate(wetSamples[i] * driveGain, currentType) * compensation;
+            const auto rampedDriveGain = lastDriveGain + driveGainStep * static_cast<float>(i);
+            const auto rampedCompensation = lastCompensation + compensationStep * static_cast<float>(i);
+            wetSamples[i] = saturate(wetSamples[i] * rampedDriveGain, currentType) * rampedCompensation;
         }
         postFilters[static_cast<size_t>(ch)].process(wetCtx);
     }
+    lastDriveGain = driveGain;
+    lastCompensation = compensation;
 
     float dryBlockMeanSquare {0.f};
     float wetBlockMeanSquare {0.f};
@@ -141,12 +138,14 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
     // Dry/wet mix, with the auto-gain on the wet path
     auto* const* dryChannels = buffer.getArrayOfWritePointers();
     auto* const* wetChannels = wetBuffer.getArrayOfReadPointers();
+    smoothedMix.setTargetValue(mix);
 
     for (int i = 0; i < numSamples; ++i)
     {
-        const float wetGain = autoGain.getNextValue() * mix;
+        const auto currentMix = smoothedMix.getNextValue();
+        const float wetGain = autoGain.getNextValue() * currentMix;
         for (int ch = 0; ch < numChannels; ++ch)
-            dryChannels[ch][i] = dryChannels[ch][i] * (1.0f - mix) + wetChannels[ch][i] * wetGain;
+            dryChannels[ch][i] = dryChannels[ch][i] * (1.0f - currentMix) + wetChannels[ch][i] * wetGain;
     }
 }
 
