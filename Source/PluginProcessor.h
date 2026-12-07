@@ -12,7 +12,7 @@
 #include "ParamNames.h"
 #include "DSP/Saturation.h"
 #include "DSP/DelayProcessor.h"
-#include "DSP/EqualPowerPan.h"
+#include "Utils/EqualPowerPan.h"
 #include "DSP/IRLoader.h"
 #include "DSP/IRCutFilters.h"
 #include "DSP/ToneStackEQ.h"
@@ -155,6 +155,7 @@ private:
 
     const double smoothingTime {0.05};
     float mixIR1, mixIR2;
+    float lastIR1Pan {0.f}, lastIR2Pan {0.f};
     template<typename T, typename U>
     void applyGain(T& buffer, U& gain)
     {

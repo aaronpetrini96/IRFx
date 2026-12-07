@@ -369,15 +369,18 @@ void IRFxAudioProcessor::processIRLoader(juce::AudioBuffer<float>& buffer, bool 
         const auto ir2Pan = outputIsStereo ? ir2PanParamSmoother.getCurrentValue() * 0.01f : 0.f;
         tempBuffer.makeCopyOf(buffer, true);
 
-        auto processIR = [this](IRLoader& irLoader, juce::dsp::Gain<float>& irGain, juce::AudioBuffer<float>& irBuffer, float pan)
+        auto processIR = [this](IRLoader& irLoader, juce::dsp::Gain<float>& irGain, juce::AudioBuffer<float>& irBuffer,
+                                float startPan, float endPan)
         {
             applyGain(irBuffer, irGain);
             irLoader.process(irBuffer);
-            applyEqualPowerPan(irBuffer, pan);
+            applyEqualPowerPan(irBuffer.getArrayOfWritePointers(), irBuffer.getNumSamples(), startPan, endPan);
         };
 
-        processIR(irLoader1, ir1Gain, buffer, ir1Pan);
-        processIR(irLoader2, ir2Gain, tempBuffer, ir2Pan);
+        processIR(irLoader1, ir1Gain, buffer, lastIR1Pan, ir1Pan);
+        processIR(irLoader2, ir2Gain, tempBuffer, lastIR2Pan, ir2Pan);
+        lastIR1Pan = ir1Pan;
+        lastIR2Pan = ir2Pan;
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
             buffer.addFrom(ch, 0, tempBuffer, ch, 0, buffer.getNumSamples());
 
