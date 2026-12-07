@@ -48,17 +48,10 @@ void Saturation::reset()
     autoGain.setCurrentAndTargetValue(1.0f);
 }
 
-float Saturation::saturate(float x, Type type)
+float Saturation::saturate(float x, float hardness)
 {
     // tanh(x + a*x^3): a higher 'a' clips harder
-    float a = 0.0f;
-    switch (type)
-    {
-    case Type::SSL:  a = 0.0f; break;   // plain tanh soft clip
-    case Type::Neve: a = 0.1f; break;
-    case Type::API:  a = 0.3f; break;   // hardest knee
-    }
-    return std::tanh(x + a * x * x * x);
+    return std::tanh(x + hardness * x * x * x);
 }
 
 void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int typeIndex, float mix)
@@ -70,19 +63,13 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
     jassert(numChannels == static_cast<int>(preFilters.size()));
     jassert(numChannels == static_cast<int>(postFilters.size()));
 
-    switch (typeIndex)
-    {
-        case 0: currentType = Type::Neve; break;
-        case 1: currentType = Type::SSL;  break;
-        case 2: currentType = Type::API;  break;
-        default: currentType = Type::Neve; break;
-    }
-
     jassert(numSamples <= wetBuffer.getNumSamples());
     const auto driveGain = juce::jmap(drive, 0.f, 12.f, 1.0f, 10.f);
-    const auto compensation = referenceLevel / saturate(driveGain * referenceLevel, currentType);
+    const auto hardness = modeHardness[static_cast<size_t>(juce::jlimit(0, 2, typeIndex))];
+    const auto compensation = referenceLevel / saturate(driveGain * referenceLevel, hardness);
     const auto driveGainStep = (driveGain - lastDriveGain) / static_cast<float>(numSamples);
     const auto compensationStep = (compensation - lastCompensation) / static_cast<float>(numSamples);
+    const auto hardnessStep = (hardness - lastHardness) / static_cast<float>(numSamples);
 
     for (int ch = 0; ch < numChannels; ++ch)
     {
@@ -103,12 +90,14 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
         {
             const auto rampedDriveGain = lastDriveGain + driveGainStep * static_cast<float>(i);
             const auto rampedCompensation = lastCompensation + compensationStep * static_cast<float>(i);
-            wetSamples[i] = saturate(wetSamples[i] * rampedDriveGain, currentType) * rampedCompensation;
+            const auto rampedHardness = lastHardness + hardnessStep * static_cast<float>(i);
+            wetSamples[i] = saturate(wetSamples[i] * rampedDriveGain, rampedHardness) * rampedCompensation;
         }
         postFilters[static_cast<size_t>(ch)].process(wetCtx);
     }
     lastDriveGain = driveGain;
     lastCompensation = compensation;
+    lastHardness = hardness;
 
     float dryBlockMeanSquare {0.f};
     float wetBlockMeanSquare {0.f};

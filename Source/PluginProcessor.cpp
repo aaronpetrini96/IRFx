@@ -197,9 +197,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 0.f));
     names = ParamNames::getDistModeNames();
     juce::StringArray choices;
-    choices.add("Neve");
-    choices.add("SSL");
-    choices.add("API");
+    choices.add("Mode 1");   // N
+    choices.add("Mode 2");   // S
+    choices.add("Mode 3");   // A
     params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(names.id, versionHint), names.name, choices, 0));
     
 //   DELAY
