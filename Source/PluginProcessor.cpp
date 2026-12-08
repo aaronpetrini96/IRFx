@@ -463,14 +463,6 @@ juce::AudioProcessorEditor* IRFxAudioProcessor::createEditor()
 }
 
 //==============================================================================
-void IRFxAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
-{
-    auto state = apvts.copyState();
-    state.setProperty("CurrentPresetName", currentPresetName, nullptr);
-    std::unique_ptr<juce::XmlElement> xml (state.createXml());
-    copyXmlToBinary(*xml, destData);
-}
-
 void IRFxAudioProcessor::restoreIRsFromState()
 {
     const juce::File ir1File (apvts.state.getProperty("IR1FilePath").toString());
@@ -488,16 +480,23 @@ void IRFxAudioProcessor::restoreIRsFromState()
     irFilesChanged.store(true);
 }
 
+void IRFxAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    auto state = apvts.copyState();
+    state.setProperty("CurrentPresetName", currentPresetName, nullptr);
+    std::unique_ptr<juce::XmlElement> xml (state.createXml());
+    copyXmlToBinary(*xml, destData);
+}
+
+
 void IRFxAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary(data, sizeInBytes));
     if (xml && xml->hasTagName(apvts.state.getType()))
     {
-        juce::ValueTree state = juce::ValueTree::fromXml(*xml);
+        const juce::ValueTree state = juce::ValueTree::fromXml(*xml);
         apvts.replaceState(state);
-
         restoreIRsFromState();
-        
         if (auto* presetNameProp = state.getPropertyPointer("CurrentPresetName"))
             currentPresetName = presetNameProp->toString(); // restore preset name
     }

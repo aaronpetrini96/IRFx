@@ -396,36 +396,17 @@ void IRFxAudioProcessorEditor::loadIRFile(int irIndex)
 
 void IRFxAudioProcessorEditor::restoreLoadedIRFiles()
 {
-    irLoader1Button.setButtonText("Load IR1");
-    irLoader2Button.setButtonText("Load IR2");
-    irLoader1Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(0.5f));
-    irLoader2Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(0.5f));
-    ir1LevelSlider.setVisible(false);
-    ir2LevelSlider.setVisible(false);
+    const juce::File ir1File (audioProcessor.apvts.state.getProperty("IR1FilePath").toString());
+    const bool isIR1Loaded = ir1File.existsAsFile();
+    irLoader1Button.setButtonText(isIR1Loaded ? ir1File.getFileName() : "Load IR1");
+    irLoader1Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(isIR1Loaded ? 1.f : 0.5f));
+    ir1LevelSlider.setVisible(isIR1Loaded);
 
-    auto ir1Path = audioProcessor.apvts.state.getProperty("IR1FilePath", "").toString();
-    if (ir1Path.isNotEmpty())
-    {
-        juce::File file(ir1Path);
-        if (file.existsAsFile())
-        {
-            irLoader1Button.setButtonText(file.getFileName());
-            irLoader1Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white);
-            ir1LevelSlider.setVisible(true);
-        }
-    }
-
-    auto ir2Path = audioProcessor.apvts.state.getProperty("IR2FilePath", "").toString();
-    if (ir2Path.isNotEmpty())
-    {
-        juce::File file(ir2Path);
-        if (file.existsAsFile())
-        {
-            irLoader2Button.setButtonText(file.getFileName());
-            irLoader2Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white);
-            ir2LevelSlider.setVisible(true);
-        }
-    }
+    const juce::File ir2File (audioProcessor.apvts.state.getProperty("IR2FilePath").toString());
+    const bool isIR2Loaded = ir2File.existsAsFile();
+    irLoader2Button.setButtonText(isIR2Loaded ? ir2File.getFileName() : "Load IR2");
+    irLoader2Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(isIR2Loaded ? 1.f : 0.5f));
+    ir2LevelSlider.setVisible(isIR2Loaded);
 }
 
 void IRFxAudioProcessorEditor::timerCallback()
@@ -439,16 +420,9 @@ void IRFxAudioProcessorEditor::timerCallback()
     if (audioProcessor.irFilesChanged.exchange(false))
         restoreLoadedIRFiles();
 
-    if (headerPanel.getOutputMonoStereoBox().getSelectedId() == 2)
-    {
-        ir1PanSlider.setVisible(true);
-        ir2PanSlider.setVisible(true);
-    }
-    else if (headerPanel.getOutputMonoStereoBox().getSelectedId() == 1)
-    {
-        ir1PanSlider.setVisible(false);
-        ir2PanSlider.setVisible(false);
-    }
+    const bool isStereo = headerPanel.getOutputMonoStereoBox().getSelectedId() == 2;
+    ir1PanSlider.setVisible(isStereo);
+    ir2PanSlider.setVisible(isStereo);
 
 // === Clipping light logic ===
 
