@@ -135,8 +135,9 @@ private:
 
     const double smoothingTime {0.05};
     float lastIR1Pan {0.f}, lastIR2Pan {0.f};
+
     template<typename T, typename U>
-    void applyGain(T& buffer, U& gain)
+    static void applyGain(T& buffer, U& gain)
     {
         auto block = juce::dsp::AudioBlock<float>(buffer);
         auto ctx = juce::dsp::ProcessContextReplacing<float>(block);
