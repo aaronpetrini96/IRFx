@@ -410,32 +410,16 @@ void IRFxAudioProcessor::processDelay(juce::AudioBuffer<float>& buffer, bool out
     delayInstance.process(buffer, buffer.getNumSamples());
 }
 
-bool clipDetection(juce::AudioBuffer<float>& buffer)
-{
-    bool isClipping = false;
-    for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
-    {
-        auto* samples = buffer.getReadPointer(channel);
-        for (int i = 0; i < buffer.getNumSamples(); ++i)
-        {
-            auto sampleAbs = std::abs(samples[i]);
-            if (sampleAbs > 1.0f)
-            {
-                isClipping = true;
-                break; // you can also break out of both loops early if you want
-            }
-        }
-    }
-    
-    return isClipping;
-}
-
-void storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight, const juce::AudioBuffer<float>& buffer)
+void storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight, std::atomic<bool>& clipFlag, const juce::AudioBuffer<float>& buffer)
 {
     const auto numSamples = buffer.getNumSamples();
     const auto rightChannel = buffer.getNumChannels() > 1 ? 1 : 0;
-    levelLeft.store(juce::jmax(levelLeft.load(), buffer.getMagnitude(0, 0, numSamples)));
-    levelRight.store(juce::jmax(levelRight.load(), buffer.getMagnitude(rightChannel, 0, numSamples)));
+    const auto leftPeak  = buffer.getMagnitude(0, 0, numSamples);
+    const auto rightPeak = buffer.getMagnitude(rightChannel, 0, numSamples);
+    levelLeft.store (juce::jmax(levelLeft.load(), leftPeak));
+    levelRight.store (juce::jmax(levelRight.load(), rightPeak));
+    if (juce::jmax(leftPeak, rightPeak) > 1.f)
+        clipFlag.store(true);
 }
 
 void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -444,7 +428,6 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 
     if (getTotalNumInputChannels() == 1)
         buffer.copyFrom(1, 0, buffer.getReadPointer(0), buffer.getNumSamples());
-
         
     updateSmootherFromParams(buffer.getNumSamples(), SmootherUpdateMode::liveInRealTime);
     updateParams();
@@ -462,27 +445,26 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
                           [&]
     {
         const bool outputIsStereo = outputMonoStereoParam->getIndex() == 1;
-        //========================    IN GAIN part    ========================
+        //========================    IN GAIN PART    ========================
         inputGain.setGainDecibels(inputGainParamSmoother.getCurrentValue());
         applyGain(buffer, inputGain);
-        storeMaxLevel(inputLevelLeft, inputLevelRight, buffer);
-        if (clipDetection(buffer))
-            clipFlagIn.store(true);
+        storeMaxLevel(inputLevelLeft, inputLevelRight, clipFlagIn, buffer);
 
+        //========================    PROCESSING PART    ========================
         processWithBypassFade(irLoaderFade, irLoaderBypassParam->get(), buffer, dryBuffer,
-                              [this] { irLoader1.reset(); irLoader2.reset(); irCutFilters.reset(); },
-                              [&] { processIRLoader(buffer, outputIsStereo); });
+                              [this] { irLoader1.reset(); irLoader2.reset(); irCutFilters.reset();},
+                              [&] { processIRLoader(buffer, outputIsStereo);});
         processWithBypassFade(toneStackBypassFade, eqBypassParam->get(), buffer, dryBuffer,
-                              [this] { toneStackInstance.reset(); },
-                              [&] { toneStackInstance.process(buffer); });
+                              [this] { toneStackInstance.reset();},
+                              [&] { toneStackInstance.process(buffer);});
         processWithBypassFade(saturationBypassFade, saturationBypassParam->get(), buffer, dryBuffer,
-                              [this] { saturationInstance.reset(); },
-                              [&] { processSaturation(buffer); });
+                              [this] { saturationInstance.reset();},
+                              [&] { processSaturation(buffer);});
         processWithBypassFade(delayBypassFade, delayBypassParam->get(), buffer, dryBuffer,
-                              [this] { delayInstance.reset(); },
-                              [&] { processDelay(buffer, outputIsStereo); });
+                              [this] { delayInstance.reset();},
+                              [&] { processDelay(buffer, outputIsStereo);});
 
-        //========================    MONO FOLD-DOWN part    ========================
+        //========================    MONO FOLD-DOWN PART   ========================
         if (! outputIsStereo)
         {
             buffer.addFrom(0, 0, buffer, 1, 0, buffer.getNumSamples());
@@ -493,11 +475,7 @@ void IRFxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         //========================    OUTPUT GAIN part    ========================
         outputGain.setGainDecibels(outputGainParamSmoother.getCurrentValue());
         applyGain(buffer, outputGain);
-        storeMaxLevel(outputLevelLeft, outputLevelRight, buffer);
-
-        //========================    OUTPUT CLIP DETECTION    ========================
-        if (clipDetection(buffer))
-            clipFlagOut.store(true); // atomic flag to be safe for GUI thread
+        storeMaxLevel(outputLevelLeft, outputLevelRight, clipFlagOut, buffer);
     });
 }
 
