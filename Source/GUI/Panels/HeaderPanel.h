@@ -1,7 +1,6 @@
 #pragma once
 
 #include <JuceHeader.h>
-#include <functional>
 #include "../../PluginProcessor.h"
 #include "../../Utils/PresetManager.h"
 #include "../Components/BypassButton.h"
@@ -17,7 +16,6 @@ public:
 
     juce::DrawableButton& getResizeButton() { return resizeButton; }
     juce::ComboBox& getOutputMonoStereoBox() { return outputMonoStereoBox; }
-    std::function<void()> onPresetSelected;
 
 private:
     void selectAdjacentPreset (int indexOffset);

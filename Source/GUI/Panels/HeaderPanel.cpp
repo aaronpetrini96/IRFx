@@ -17,12 +17,7 @@ HeaderPanel::HeaderPanel (IRFxAudioProcessor& processor)
 //  PRESET DROPDOWN MENU
     presetBox.setTextWhenNothingSelected("Select Preset");
     presetBox.setLookAndFeel(ComboBoxLookAndFeel::get());
-    presetBox.onChange = [this]()
-    {
-        presetManager.presetSelected();
-        if (onPresetSelected)
-            onPresetSelected();
-    };
+    presetBox.onChange = [this] { presetManager.presetSelected(); };
     presetManager.refreshPresetList();
     auto presetName = audioProcessor.getCurrentPresetName();
     if (presetName.isNotEmpty())
@@ -59,7 +54,7 @@ void HeaderPanel::paint (juce::Graphics& g)
     logoText.setJustification(juce::Justification::centredLeft);
     logoText.append("IR", IRFonts::montserratSemiBold(logoFontHeight), juce::Colours::white.withAlpha(0.9f));
     logoText.append("Fx", IRFonts::montserratSemiBold(logoFontHeight), IRColors::accentPink);
-    logoText.append("  v1.0", IRFonts::plexMedium(logoFontHeight * 0.5f), IRColors::mutedText);
+    logoText.append("  v" JucePlugin_VersionString, IRFonts::plexMedium(logoFontHeight * 0.5f), IRColors::mutedText);
     logoText.draw(g, logoBounds);
 }
 

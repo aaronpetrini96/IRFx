@@ -19,23 +19,17 @@ void PresetManager::savePreset()
     fileChooser->launchAsync (fileChooserFlags, [this] (const juce::FileChooser& fileChooser)
     {
         juce::File selectedFile = fileChooser.getResult();
-        
+
         if (selectedFile.existsAsFile() || selectedFile.create())
         {
             // Save the preset to the selected file
             audioProcessor.savePreset(selectedFile);
-            DBG("Preset saved to: " + selectedFile.getFullPathName());
             
             // Optionally, refresh the preset list in the UI or do other actions
             refreshPresetList();
 
             applyPresetSelection(selectedFile.getFileNameWithoutExtension());
         }
-        else
-        {
-            DBG("Error: Failed to save preset. File creation failed.");
-        }
-        
     });
 }
 

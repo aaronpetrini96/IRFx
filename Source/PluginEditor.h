@@ -43,7 +43,6 @@ public:
     void clipLight(juce::Graphics& g);
     void setSaturationType (int);
 
-
 private:
     // This reference is provided as a quick way for your editor to
     // access the processor object that created it.
@@ -77,7 +76,6 @@ private:
         &irLoader1Button, &irLoader2Button
     };
 
-    std::unique_ptr<juce::File> loadedIRFile1 {nullptr}, loadedIRFile2 {nullptr};
     std::unique_ptr<juce::FileChooser> fileChooser;
 
     HorizontalSlider ir1LevelSlider {"IR1 Level", audioProcessor.apvts, juce::ParameterID(ParamNames::getIR1LevelNames().id, versionHint), " dB"};
@@ -142,7 +140,6 @@ private:
 //    DELAY Options
     juce::TextButton delaySyncButton {"Sync"};
     juce::ComboBox delayModeBox;
-    bool isSyncOn {false};
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> delayModeAttachment;
 
     void updateDelaySyncState();

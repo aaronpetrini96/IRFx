@@ -4,8 +4,6 @@
 
 namespace Colors
 {
-    const juce::Colour background {245, 240, 235};
-    const juce::Colour header {40, 40, 40};
     namespace Knob
     {
         const juce::Colour trackBackground {juce::Colours::white.withAlpha(0.5f)};
@@ -20,48 +18,7 @@ namespace Colors
         const juce::Colour value {240, 240, 240};
         const juce::Colour caret {255, 255, 255};
     }
-    
-    namespace Group
-    {
-        const juce::Colour label {juce::Colours::white};
-        const juce::Colour outline {juce::Colours::white.withAlpha(0.5f)};
-    }
-
-    namespace Button
-    {
-        const juce::Colour text {80, 80, 80};
-        const juce::Colour textToggled {40, 40, 40};
-        const juce::Colour background {245, 240, 235};
-        const juce::Colour backgroundToggled {255, 250, 245};
-        const juce::Colour outline {235, 230, 255};
-    }
-
-    namespace LevelMeter
-    {
-        const juce::Colour background {245, 240, 235};
-        const juce::Colour tickLine {200, 200, 200};
-        const juce::Colour tickLabel {80, 80, 80};
-        const juce::Colour tooLoud {226, 74, 81};
-        const juce::Colour levelOK {65, 206, 88};
-    }
-
-    namespace OptionBox
-    {
-    const juce::Colour backgroundColour {juce::Colours::lightgrey.withAlpha(0.75f)};
-    const juce::Colour textColour {juce::Colours::white};
-    const juce::Colour outlineColour {juce::Colour(138, 138, 138)};
-    }
 }
-
-class Fonts
-{
-public:
-    Fonts() = delete; //can;t create intances of this classs
-    static juce::Font getFont(float height = 16.f);
-    
-private:
-    static const juce::Typeface::Ptr typeface;
-};
 
 class RotaryKnobLookAndFeel : public juce::LookAndFeel_V4
 {
@@ -87,17 +44,6 @@ public:
 private:
     juce::DropShadow dropShadow {Colors::Knob::dropShadow, 6, {0,3}};
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(RotaryKnobLookAndFeel)
-};
-
-class MainLookAndFeel : public juce::LookAndFeel_V4 //HANDLES everything but knobs
-{
-public:
-    MainLookAndFeel();
-    
-    juce::Font getLabelFont(juce::Label&) override;
-    
-private:
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainLookAndFeel)
 };
 
 class ButtonLookAndFeel : public juce::LookAndFeel_V4

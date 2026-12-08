@@ -51,7 +51,6 @@ ImageKnob::ImageKnob (const juce::String& sliderName, juce::AudioProcessorValueT
         addAndMakeVisible(nameLabel);
         addAndMakeVisible(valueLabel);
     }
-    valueLabel.setText(juce::String(slider.getValue(), 0) + suffix, juce::dontSendNotification);
 
     slider.onValueChange();
     setSize(size, size);

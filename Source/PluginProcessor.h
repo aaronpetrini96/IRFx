@@ -50,6 +50,7 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
     //====================== DSP FUNCTIONS ======================
     void loadIR(int irIndex, const juce::File& irFile);
+    void unloadIR(int irIndex);
     void updateParams();
     void savePreset(const juce::File& file);
     void loadPreset(const juce::File& file);

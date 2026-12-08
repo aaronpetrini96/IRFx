@@ -20,7 +20,6 @@ public:
 
 
 private:
-    juce::Image knobImage;
     juce::Slider slider;
     juce::AudioProcessorValueTreeState::SliderAttachment attachment;
     juce::Label nameLabel;

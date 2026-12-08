@@ -1,20 +1,6 @@
 #include "LookAndFeel.h"
 #include "../IRLook.h"
 
-const juce::Typeface::Ptr Fonts::typeface = juce::Typeface::createSystemTypefaceFor(BinaryData::LatoMedium_ttf, BinaryData::LatoMedium_ttfSize);
-
-juce::Font Fonts::getFont(float height)
-{
-    return juce::Font(typeface).withHeight(height);
-}
-/* For juce 8 onwards
- juce::Font Fonts::getFont(float height)
- {
-     return juce::FontOptions(typeface).withMetricsKind(juce::TypefaceMetricsKind::legacy).withHeight(height);
- }
-
- */
-
 RotaryKnobLookAndFeel::RotaryKnobLookAndFeel()
 {
     setColour(juce::Label::textColourId, Colors::Knob::label);
@@ -131,17 +117,6 @@ juce::Label* RotaryKnobLookAndFeel::createSliderTextBox(juce::Slider & slider)
     return l;
 }
 
-
-MainLookAndFeel::MainLookAndFeel()
-{
-    setColour(juce::GroupComponent::textColourId, Colors::Group::label);
-    setColour(juce::GroupComponent::outlineColourId, Colors::Group::outline);
-}
-
-juce::Font MainLookAndFeel::getLabelFont([[maybe_unused]] juce::Label& label)
-{
-    return Fonts::getFont();
-}
 
 ButtonLookAndFeel::ButtonLookAndFeel()
 {

@@ -15,7 +15,6 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
 {
 //    HEADER
     addAndMakeVisible(headerPanel);
-    headerPanel.onPresetSelected = [this] { restoreLoadedIRFiles(); };
 
 //    IN-OUT GAIN
     addAndMakeVisible(inputGainSlider);
@@ -38,7 +37,7 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
 
     delaySyncButton.onClick = [this]()
     {
-        isSyncOn = delaySyncButton.getToggleState();
+        const bool isSyncOn = delaySyncButton.getToggleState();
         audioProcessor.delaySyncParam->beginChangeGesture();
         audioProcessor.delaySyncParam->setValueNotifyingHost(isSyncOn);
         audioProcessor.delaySyncParam->endChangeGesture();
@@ -80,34 +79,11 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
                             unloadIRImage, 1.f, IRColors::accentPink.darker(0.3f),
                             0.f);
     }
-    unloadIR1Button.onClick = [this]
-    {
-        if (audioProcessor.irLoader1.isLoaded())
-        {
-            loadedIRFile1 = nullptr;
-            audioProcessor.irLoader1.unload();
-            audioProcessor.apvts.state.removeProperty("IR1FilePath", nullptr);
-            irLoader1Button.setButtonText("Load IR1");
-            irLoader1Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(0.5f));
-            ir1LevelSlider.setVisible(false);
-        }
-
-    };
-    unloadIR2Button.onClick = [this]
-    {
-        if (audioProcessor.irLoader2.isLoaded())
-        {
-            loadedIRFile2 = nullptr;
-            audioProcessor.irLoader2.unload();
-            audioProcessor.apvts.state.removeProperty("IR2FilePath", nullptr);
-            irLoader2Button.setButtonText("Load IR2");
-            irLoader2Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(0.5f));
-            ir2LevelSlider.setVisible(false);
-        }
-    };
+    unloadIR1Button.onClick = [this] { audioProcessor.unloadIR(1); restoreLoadedIRFiles(); };
+    unloadIR2Button.onClick = [this] { audioProcessor.unloadIR(2); restoreLoadedIRFiles(); };
 
 //    IR MUTE BUTTONS
-    for(auto button : muteIRButtons)
+    for(const auto button : muteIRButtons)
     {
         button -> setClickingTogglesState(true);
         button -> setImages(false, true, true,
@@ -424,8 +400,6 @@ void IRFxAudioProcessorEditor::loadIRFile(int irIndex)
 
 void IRFxAudioProcessorEditor::restoreLoadedIRFiles()
 {
-    loadedIRFile1.reset();
-    loadedIRFile2.reset();
     irLoader1Button.setButtonText("Load IR1");
     irLoader2Button.setButtonText("Load IR2");
     irLoader1Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(0.5f));
@@ -439,8 +413,7 @@ void IRFxAudioProcessorEditor::restoreLoadedIRFiles()
         juce::File file(ir1Path);
         if (file.existsAsFile())
         {
-            loadedIRFile1 = std::make_unique<juce::File>(file);
-            irLoader1Button.setButtonText(loadedIRFile1->getFileName());
+            irLoader1Button.setButtonText(file.getFileName());
             irLoader1Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white);
             ir1LevelSlider.setVisible(true);
         }
@@ -452,15 +425,12 @@ void IRFxAudioProcessorEditor::restoreLoadedIRFiles()
         juce::File file(ir2Path);
         if (file.existsAsFile())
         {
-            loadedIRFile2 = std::make_unique<juce::File>(file);
-            irLoader2Button.setButtonText(loadedIRFile2->getFileName());
+            irLoader2Button.setButtonText(file.getFileName());
             irLoader2Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white);
             ir2LevelSlider.setVisible(true);
         }
     }
 }
-
-
 
 void IRFxAudioProcessorEditor::timerCallback()
 {
@@ -522,7 +492,7 @@ void IRFxAudioProcessorEditor::timerCallback()
 
 void IRFxAudioProcessorEditor::updateDelaySyncState()
 {
-    isSyncOn = audioProcessor.delaySyncParam->get();
+    const bool isSyncOn = audioProcessor.delaySyncParam->get();
     delaySyncButton.setToggleState(isSyncOn, juce::dontSendNotification);
     delayTimeKnob.setVisible(!isSyncOn);
     delayNoteKnob.setVisible(isSyncOn);

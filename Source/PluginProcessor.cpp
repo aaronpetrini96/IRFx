@@ -316,6 +316,13 @@ void IRFxAudioProcessor::loadIR(int irIndex, const juce::File& irFile)
     irLoader.load(irFile);
 }
 
+void IRFxAudioProcessor::unloadIR(int irIndex)
+{
+    auto& irLoader = irIndex == 1 ? irLoader1 : irLoader2;
+    irLoader.unload();
+    apvts.state.removeProperty("IR" + juce::String(irIndex) + "FilePath", nullptr);
+}
+
 void IRFxAudioProcessor::processIRLoader(juce::AudioBuffer<float>& buffer, bool outputIsStereo)
 {
     const bool ir1Audible = irLoader1.isLoaded() && ! ir1MuteParam->get();
