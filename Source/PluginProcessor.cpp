@@ -5,7 +5,6 @@
 
   ==============================================================================
 */
-
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
@@ -22,9 +21,8 @@ IRFxAudioProcessor::IRFxAudioProcessor()
                        )
 #endif
 {
-
 //============ PARAMETERS ============
-//        IR LOADER
+//  IR LOADER
     irLoaderBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getIRBypassNames().id);
     lowCutFreqParam = getParam<juce::AudioParameterFloat>(ParamNames::getIRLowCutNames().id);
     highCutFreqParam = getParam<juce::AudioParameterFloat>(ParamNames::getIRHighCutNames().id);
@@ -34,21 +32,18 @@ IRFxAudioProcessor::IRFxAudioProcessor()
     ir2PanParam = getParam<juce::AudioParameterFloat>(ParamNames::getIR2PanNames().id);
     ir1MuteParam = getParam<juce::AudioParameterBool>(ParamNames::getIR1MuteNames().id);
     ir2MuteParam = getParam<juce::AudioParameterBool>(ParamNames::getIR2MuteNames().id);
-
-//        TONE STACK
+//  TONE STACK
     eqBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getEQBypassNames().id);
     lowEQGainParam = getParam<juce::AudioParameterFloat>(ParamNames::getEQLowGainNames().id);
     midEQGainParam = getParam<juce::AudioParameterFloat>(ParamNames::getEQMidGainNames().id);
     midEQFreqParam = getParam<juce::AudioParameterFloat>(ParamNames::getEQMidFreqNames().id);
     highEQGainParam = getParam<juce::AudioParameterFloat>(ParamNames::getEQHighGainNames().id);
-
-//        SATURATION
+//  SATURATION
     saturationBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getDistBypassNames().id);
     saturationDriveParam = getParam<juce::AudioParameterFloat>(ParamNames::getDistDriveNames().id);
     saturationMixParam = getParam<juce::AudioParameterFloat>(ParamNames::getDistMixNames().id);
     saturationModeParam = getParam<juce::AudioParameterChoice>(ParamNames::getDistModeNames().id);
-
-//        DELAY
+//  DELAY
     delayBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getDelayBypassNames().id);
     delayMixParam = getParam<juce::AudioParameterFloat>(ParamNames::getDelayMixNames().id);
     delayFeedbackParam = getParam<juce::AudioParameterFloat>(ParamNames::getDelayFeedbackNames().id);
@@ -56,31 +51,29 @@ IRFxAudioProcessor::IRFxAudioProcessor()
     delayModeParam = getParam<juce::AudioParameterChoice>(ParamNames::getDelayModeNames().id);
     delaySyncParam = getParam<juce::AudioParameterBool>(ParamNames::getDelaySyncNames().id);
     delayNoteParam = getParam<juce::AudioParameterChoice>(ParamNames::getDelayNoteNames().id);
-
-//        IN-OUT GAIN
+//  IN-OUT GAIN
     inputGainParam = getParam<juce::AudioParameterFloat>(ParamNames::getInGainNames().id);
     outputGainParam = getParam<juce::AudioParameterFloat>(ParamNames::getOutGainNames().id);
-
-//        GENERAL
+//  GENERAL
     pluginBypassParam = getParam<juce::AudioParameterBool>(ParamNames::getGeneralBypassNames().id);
     outputMonoStereoParam = getParam<juce::AudioParameterChoice>(ParamNames::getOutputMonoStereoNames().id);
 
     smootherBindings =
     {
-        {lowCutFreqParam, &lowCutFreqParamSmoother},
-        {highCutFreqParam, &highCutFreqParamSmoother},
-        {ir1LevelParam, &ir1LevelParamSmoother},
-        {ir2LevelParam, &ir2LevelParamSmoother},
-        {ir1PanParam, &ir1PanParamSmoother},
-        {ir2PanParam, &ir2PanParamSmoother},
-        {lowEQGainParam, &lowEQGainParamSmoother},
-        {midEQGainParam, &midEQGainParamSmoother},
-        {midEQFreqParam, &midEQFreqParamSmoother},
-        {highEQGainParam, &highEQGainParamSmoother},
-        {saturationDriveParam, &saturationDriveParamSmoother},
-        {saturationMixParam, &saturationMixParamSmoother},
-        {inputGainParam, &inputGainParamSmoother},
-        {outputGainParam, &outputGainParamSmoother},
+        {lowCutFreqParam,       &lowCutFreqParamSmoother},
+        {highCutFreqParam,      &highCutFreqParamSmoother},
+        {ir1LevelParam,         &ir1LevelParamSmoother},
+        {ir2LevelParam,         &ir2LevelParamSmoother},
+        {ir1PanParam,           &ir1PanParamSmoother},
+        {ir2PanParam,           &ir2PanParamSmoother},
+        {lowEQGainParam,        &lowEQGainParamSmoother},
+        {midEQGainParam,        &midEQGainParamSmoother},
+        {midEQFreqParam,        &midEQFreqParamSmoother},
+        {highEQGainParam,       &highEQGainParamSmoother},
+        {saturationDriveParam,  &saturationDriveParamSmoother},
+        {saturationMixParam,    &saturationMixParamSmoother},
+        {inputGainParam,        &inputGainParamSmoother},
+        {outputGainParam,       &outputGainParamSmoother},
     };
 }
 
@@ -155,7 +148,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
 {
     std::vector <std::unique_ptr<juce::RangedAudioParameter>> params;
     constexpr int versionHint = 1;
-    
 //    IR Loader
     auto names = ParamNames::getIRBypassNames();
     params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
@@ -175,7 +167,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
     params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
     names = ParamNames::getIR2MuteNames();
     params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
-    
 //   EQ
     names = ParamNames::getEQBypassNames();
     params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
@@ -187,7 +178,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(250.f, 5000.f, 1.f, 1.f), 550.f));
     names = ParamNames::getEQHighGainNames();
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-12.f, 12.f, 0.1f, 1.f), 0.f));
-    
 //   DIST
     names = ParamNames::getDistBypassNames();
     params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
@@ -196,12 +186,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
     names = ParamNames::getDistMixNames();
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(0.f, 100.f, 1.f, 1.f), 0.f));
     names = ParamNames::getDistModeNames();
-    juce::StringArray choices;
-    choices.add("Mode 1");   // N
-    choices.add("Mode 2");   // S
-    choices.add("Mode 3");   // A
+    juce::StringArray choices {"Mode 1", "Mode 2", "Mode 3"};
     params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(names.id, versionHint), names.name, choices, 0));
-    
 //   DELAY
     names = ParamNames::getDelayBypassNames();
     params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
@@ -214,33 +200,25 @@ juce::AudioProcessorValueTreeState::ParameterLayout IRFxAudioProcessor::createPa
     delayTimeRange.setSkewForCentre(150.f);   // slapback range around the knob centre
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, delayTimeRange, 375.f));
     names = ParamNames::getDelayModeNames();
-    juce::StringArray delayModes;
-    delayModes.add("Digital");
-    delayModes.add("Tape");
+    juce::StringArray delayModes {"Digital", "Tape"};
     params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(names.id, versionHint), names.name, delayModes, 0));
     names = ParamNames::getDelaySyncNames();
     params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
     names = ParamNames::getDelayNoteNames();
     juce::StringArray subdivisionArray { "1/1", "1/2", "1/4", "1/8", "1/16", "1/4 Dotted", "1/4 Triplet", "1/32"};
     params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(names.id, versionHint), names.name, subdivisionArray, 2));
-
-    
 //   IN-OUT GAIN
     names = ParamNames::getInGainNames();
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-60.f, 12.f, 0.1f, 1.f), 0.f));
     names = ParamNames::getOutGainNames();
     params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float>(-60.f, 12.f, 0.1f, 1.f), 0.f));
-    
-    
 //   PLUGIN BYPASS
     names = ParamNames::getGeneralBypassNames();
     params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
-    
-//    PLUGIN OUTPUT
+//   PLUGIN STEREIO MONO OUTPUT
     names = ParamNames::getOutputMonoStereoNames();
     juce::StringArray outputMonoStereoArray {"Mono", "Stereo"};
     params.emplace_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(names.id, versionHint), names.name, outputMonoStereoArray, 1));
-    
 
     return {params.begin(), params.end()};
 }
@@ -313,8 +291,6 @@ void IRFxAudioProcessor::updateSmootherFromParams(int numSamplesToSkip, Smoother
 
 void IRFxAudioProcessor::releaseResources()
 {
-    // When playback stops, you can use this as an opportunity to free up any
-    // spare memory, etc.
 }
 
 bool IRFxAudioProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
@@ -333,7 +309,6 @@ bool IRFxAudioProcessor::isBusesLayoutSupported(const BusesLayout &layouts) cons
 
 void IRFxAudioProcessor::loadIR1(const juce::File &irFile)
 {
-    // Store the file path for later use
     apvts.state.setProperty("IR1FilePath", irFile.getFullPathName(), nullptr);
     if (!irFile.existsAsFile())
         return;
@@ -343,7 +318,6 @@ void IRFxAudioProcessor::loadIR1(const juce::File &irFile)
 
 void IRFxAudioProcessor::loadIR2(const juce::File& irFile)
 {
-    // Store the file path for later use
     apvts.state.setProperty("IR2FilePath", irFile.getFullPathName(), nullptr);
     if (!irFile.existsAsFile())
         return;
@@ -381,7 +355,6 @@ void IRFxAudioProcessor::processIRLoader(juce::AudioBuffer<float>& buffer, bool 
 
         applyGain(buffer, irMakeupGain);
     }
-
     irCutFilters.process(buffer);
 }
 
@@ -403,14 +376,14 @@ void IRFxAudioProcessor::processDelay(juce::AudioBuffer<float>& buffer, bool out
     delaySettings.subdivision = delayNoteParam->getIndex();
     delaySettings.mono = !outputIsStereo;
     if (delaySettings.sync)
-        if (auto* playHead = getPlayHead())
+        if (const auto* playHead = getPlayHead())
             if (const auto position = playHead->getPosition())
                 delaySettings.bpm = static_cast<float>(position->getBpm().orFallback(120.0));
     delayInstance.setSettings(delaySettings);
     delayInstance.process(buffer, buffer.getNumSamples());
 }
 
-void storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight, std::atomic<bool>& clipFlag, const juce::AudioBuffer<float>& buffer)
+void IRFxAudioProcessor::storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight, std::atomic<bool>& clipFlag, const juce::AudioBuffer<float>& buffer)
 {
     const auto numSamples = buffer.getNumSamples();
     const auto rightChannel = buffer.getNumChannels() > 1 ? 1 : 0;
@@ -499,7 +472,6 @@ void IRFxAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     copyXmlToBinary(*xml, destData);
 }
 
-
 void IRFxAudioProcessor::restoreIRsFromState()
 {
     const juce::File ir1File (apvts.state.getProperty("IR1FilePath").toString());
@@ -514,7 +486,6 @@ void IRFxAudioProcessor::restoreIRsFromState()
     else
         irLoader2.unload();
 }
-
 
 void IRFxAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
@@ -533,7 +504,7 @@ void IRFxAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 
 void IRFxAudioProcessor::savePreset(const juce::File& file)
 {
-    auto state = apvts.copyState();
+    const auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml (state.createXml());
     if (xml) { xml->writeTo(file);}
 }

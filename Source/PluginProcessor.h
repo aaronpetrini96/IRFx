@@ -5,7 +5,6 @@
 
   ==============================================================================
 */
-
 #pragma once
 
 #include <JuceHeader.h>
@@ -18,65 +17,48 @@
 #include "DSP/ToneStackEQ.h"
 #include "Utils/AASmoothedCrossFade.h"
 
-//==============================================================================
-/**
-*/
 class IRFxAudioProcessor  : public juce::AudioProcessor
 {
 public:
     //==============================================================================
     IRFxAudioProcessor();
     ~IRFxAudioProcessor() override;
-    
     //==============================================================================
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
-    
 #ifndef JucePlugin_PreferredChannelConfigurations
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
 #endif
-    
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
-    
     //==============================================================================
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override;
-    
     //==============================================================================
     const juce::String getName() const override;
     bool acceptsMidi() const override;
     bool producesMidi() const override;
     bool isMidiEffect() const override;
     double getTailLengthSeconds() const override;
-    juce::AudioProcessorParameter* getBypassParameter() const override {return  pluginBypassParam;}
-    
+    juce::AudioProcessorParameter* getBypassParameter() const override {return pluginBypassParam;}
     //==============================================================================
     int getNumPrograms() override;
     int getCurrentProgram() override;
     void setCurrentProgram (int index) override;
     const juce::String getProgramName (int index) override;
     void changeProgramName (int index, const juce::String& newName) override;
-    
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
-    
     //====================== DSP FUNCTIONS ======================
-    
     void loadIR1(const juce::File&);
     void loadIR2(const juce::File&);
-    
     void updateParams();
-    
     void savePreset(const juce::File& file);
     void loadPreset(const juce::File& file);
     void setCurrentPresetName(const juce::String& name) {currentPresetName = name;}
     juce::String getCurrentPresetName() const {return currentPresetName;}
-    
-    //==============================================================================
     //======================= PARAMETER LAYOUT =======================
     juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     juce::AudioProcessorValueTreeState apvts {*this, nullptr, "Parameters", createParameterLayout()};
-    
     //======================= PARAMETERS PTRS =======================
     //IR MODULE
     juce::AudioParameterFloat* lowCutFreqParam {nullptr};
@@ -123,10 +105,8 @@ public:
     saturationDriveParamSmoother, saturationMixParamSmoother,
     inputGainParamSmoother, outputGainParamSmoother;
     //=======================
-    
     juce::dsp::ProcessSpec spec;
     IRLoader irLoader1, irLoader2;
-    
     std::atomic<bool> clipFlagIn { false };
     std::atomic<bool> clipFlagOut { false };
     std::atomic<float> inputLevelLeft { 0.f }, inputLevelRight { 0.f };
@@ -138,6 +118,7 @@ private:
     void processIRLoader(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
     void processSaturation(juce::AudioBuffer<float>& buffer);
     void processDelay(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
+    static void storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight, std::atomic<bool>& clipFlag, const juce::AudioBuffer<float>& buffer);
 
     IRCutFilters irCutFilters;
     ToneStackEQ toneStackInstance;
@@ -148,7 +129,6 @@ private:
     juce::AudioBuffer<float> dryBuffer;
     juce::AudioBuffer<float> pluginDryBuffer;
     juce::AudioBuffer<float> tempBuffer;
-
     juce::dsp::Gain<float> inputGain, outputGain;
     juce::dsp::Gain<float> ir1Gain, ir2Gain, irMakeupGain;
 
@@ -163,8 +143,8 @@ private:
     }
 
     template<typename ResetFunction, typename ProcessFunction>
-    void processWithBypassFade(AASmoothedCrossFade& bypassFade, bool isBypassed, juce::AudioBuffer<float>& buffer,
-                               juce::AudioBuffer<float>& dryCopy, ResetFunction&& resetSection, ProcessFunction&& processSection)
+    static void processWithBypassFade(AASmoothedCrossFade& bypassFade, bool isBypassed, juce::AudioBuffer<float>& buffer,
+                                      juce::AudioBuffer<float>& dryCopy, ResetFunction&& resetSection, ProcessFunction&& processSection)
     {
         isBypassed ? bypassFade.fadeToSignalA() : bypassFade.fadeToSignalB();
         if (! bypassFade.isFading())
