@@ -49,8 +49,7 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
     //====================== DSP FUNCTIONS ======================
-    void loadIR1(const juce::File&);
-    void loadIR2(const juce::File&);
+    void loadIR(int irIndex, const juce::File& irFile);
     void updateParams();
     void savePreset(const juce::File& file);
     void loadPreset(const juce::File& file);
@@ -109,6 +108,7 @@ public:
     IRLoader irLoader1, irLoader2;
     std::atomic<bool> clipFlagIn { false };
     std::atomic<bool> clipFlagOut { false };
+    std::atomic<bool> irFilesChanged { false };
     std::atomic<float> inputLevelLeft { 0.f }, inputLevelRight { 0.f };
     std::atomic<float> outputLevelLeft { 0.f }, outputLevelRight { 0.f };
     juce::String currentPresetName;

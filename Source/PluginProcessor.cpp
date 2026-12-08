@@ -307,21 +307,13 @@ bool IRFxAudioProcessor::isBusesLayoutSupported(const BusesLayout &layouts) cons
 }
 
 
-void IRFxAudioProcessor::loadIR1(const juce::File &irFile)
+void IRFxAudioProcessor::loadIR(int irIndex, const juce::File& irFile)
 {
-    apvts.state.setProperty("IR1FilePath", irFile.getFullPathName(), nullptr);
+    auto& irLoader = irIndex == 1 ? irLoader1 : irLoader2;
+    apvts.state.setProperty("IR" + juce::String(irIndex) + "FilePath", irFile.getFullPathName(), nullptr);
     if (!irFile.existsAsFile())
         return;
-    irLoader1.load(irFile);
-}
-
-
-void IRFxAudioProcessor::loadIR2(const juce::File& irFile)
-{
-    apvts.state.setProperty("IR2FilePath", irFile.getFullPathName(), nullptr);
-    if (!irFile.existsAsFile())
-        return;
-    irLoader2.load(irFile);
+    irLoader.load(irFile);
 }
 
 void IRFxAudioProcessor::processIRLoader(juce::AudioBuffer<float>& buffer, bool outputIsStereo)
@@ -476,15 +468,17 @@ void IRFxAudioProcessor::restoreIRsFromState()
 {
     const juce::File ir1File (apvts.state.getProperty("IR1FilePath").toString());
     if (ir1File.existsAsFile())
-        loadIR1(ir1File);
+        loadIR(1, ir1File);
     else
         irLoader1.unload();
 
     const juce::File ir2File (apvts.state.getProperty("IR2FilePath").toString());
     if (ir2File.existsAsFile())
-        loadIR2(ir2File);
+        loadIR(2, ir2File);
     else
         irLoader2.unload();
+
+    irFilesChanged.store(true);
 }
 
 void IRFxAudioProcessor::setStateInformation (const void* data, int sizeInBytes)

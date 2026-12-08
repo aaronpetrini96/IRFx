@@ -412,22 +412,8 @@ void IRFxAudioProcessorEditor::loadIRFile(int irIndex)
 
         if (selectedFile.existsAsFile())
         {
-            if (irIndex == 1)
-            {
-                loadedIRFile1 = std::make_unique<juce::File>(selectedFile);
-                audioProcessor.loadIR1(*loadedIRFile1);
-                irLoader1Button.setButtonText(loadedIRFile1->getFileName());
-                irLoader1Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white);
-                ir1LevelSlider.setVisible(true);
-            }
-            else if (irIndex == 2)
-            {
-                loadedIRFile2 = std::make_unique<juce::File>(selectedFile);
-                audioProcessor.loadIR2(*loadedIRFile2);
-                irLoader2Button.setButtonText(loadedIRFile2->getFileName());
-                irLoader2Button.setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white);
-                ir2LevelSlider.setVisible(true);
-            }
+            audioProcessor.loadIR(irIndex, selectedFile);
+            restoreLoadedIRFiles();
         }
         else
         {
@@ -484,6 +470,8 @@ void IRFxAudioProcessorEditor::timerCallback()
     sat2Button.setToggleState(currentSatMode == 1, juce::dontSendNotification);
     sat3Button.setToggleState(currentSatMode == 2, juce::dontSendNotification);
     updateDelaySyncState();
+    if (audioProcessor.irFilesChanged.exchange(false))
+        restoreLoadedIRFiles();
 
     if (headerPanel.getOutputMonoStereoBox().getSelectedId() == 2)
     {
