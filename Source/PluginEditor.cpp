@@ -50,7 +50,6 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
 
     delayModeBox.addItem("Digital", 1);
     delayModeBox.addItem("Tape", 2);
-    delayModeBox.setSelectedId(1);
     delayModeBox.setLookAndFeel(ComboBoxLookAndFeel::get());
     delayModeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(audioProcessor.apvts, ParamNames::getDelayModeNames().id, delayModeBox);
 
@@ -62,10 +61,7 @@ IRFxAudioProcessorEditor::IRFxAudioProcessorEditor (IRFxAudioProcessor& p)
 
 //    IR Loaders Buttons General setup
     for (auto button : irLoaderButtons)
-    {
         button->setLookAndFeel(ButtonLookAndFeel::get());
-        button->setColour(juce::TextButton::ColourIds::textColourOffId, juce::Colours::white.withAlpha(0.5f));
-    }
 
     irLoader1Button.onClick = [this](){loadIRFile(1);};
     irLoader2Button.onClick = [this](){loadIRFile(2);};

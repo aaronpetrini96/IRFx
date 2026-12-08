@@ -66,22 +66,18 @@ float DelayProcessor::getDelayInSamples() const
     }
 }
 
-void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples)
+void DelayProcessor::process(juce::AudioBuffer<float>& buffer)
 {
+    const int numSamples = buffer.getNumSamples();
     int bufferSize = delayBuffer.getNumSamples();
 
     auto* leftDelayData = delayBuffer.getWritePointer(0);
     auto* rightDelayData = delayBuffer.getWritePointer(1);
-    
+
     auto* leftChannelData = buffer.getWritePointer(0);
-    auto* rightChannelData = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
-
-
+    auto* rightChannelData = buffer.getWritePointer(1);
 
     int localWritePos = writePosition;
-    
-    auto* readL = buffer.getReadPointer(0);
-    auto* readR = buffer.getReadPointer(1);
 
     for (int i = 0; i < numSamples; ++i)
     {
@@ -108,8 +104,8 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples)
             delayedR = std::tanh(prevFilteredR * 1.5f);
         }
 
-        float inputSampleL = readL[i];
-        float inputSampleR = readR[i];
+        float inputSampleL = leftChannelData[i];
+        float inputSampleR = rightChannelData[i];
 
         float dryL = inputSampleL * (1.0f - mix);
         float dryR = inputSampleR * (1.0f - mix);
@@ -154,8 +150,7 @@ void DelayProcessor::process(juce::AudioBuffer<float>& buffer, int numSamples)
         }
 
         leftChannelData[i] = dryL + wetL;
-        if (rightChannelData)
-            rightChannelData[i] = dryR + wetR;
+        rightChannelData[i] = dryR + wetR;
         
         localWritePos = (localWritePos + 1) % bufferSize;
     }

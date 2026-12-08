@@ -73,7 +73,7 @@ void Saturation::processBlock(juce::AudioBuffer<float>& buffer, float drive, int
 
     for (int ch = 0; ch < numChannels; ++ch)
     {
-        const float* drySamples = buffer.getWritePointer(ch);
+        const float* drySamples = buffer.getReadPointer(ch);
         float* wetSamples = wetBuffer.getWritePointer(ch);
 
         // Wet path starts as a copy of the dry signal

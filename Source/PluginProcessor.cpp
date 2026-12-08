@@ -379,7 +379,7 @@ void IRFxAudioProcessor::processDelay(juce::AudioBuffer<float>& buffer, bool out
             if (const auto position = playHead->getPosition())
                 delaySettings.bpm = static_cast<float>(position->getBpm().orFallback(120.0));
     delayInstance.setSettings(delaySettings);
-    delayInstance.process(buffer, buffer.getNumSamples());
+    delayInstance.process(buffer);
 }
 
 void IRFxAudioProcessor::storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight, std::atomic<bool>& clipFlag, const juce::AudioBuffer<float>& buffer)

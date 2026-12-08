@@ -28,18 +28,4 @@ struct LookAndFeelHelpers
 
         return baseColour;
     }
-
-    static juce::TextLayout layoutTooltipText (const juce::String& text, juce::Colour colour) noexcept
-    {
-        const float tooltipFontSize = 13.0f;
-        const int maxToolTipWidth = 400;
-
-        juce::AttributedString s;
-        s.setJustification (juce::Justification::centred);
-        s.append (text, juce::Font (tooltipFontSize, juce::Font::FontStyleFlags::bold), colour);
-
-        juce::TextLayout tl;
-        tl.createLayoutWithBalancedLineLengths (s, (float) maxToolTipWidth);
-        return tl;
-    }
 };

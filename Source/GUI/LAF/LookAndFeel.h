@@ -66,17 +66,6 @@ public:
                         bool shouldDrawButtonAsHighlighted,
                         bool shouldDrawButtonAsDown) override;
     
-    void drawToggleButton (juce::Graphics& g, juce::ToggleButton& button,
-                               bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override
-        {
-            // Draw text only, no tick box
-            auto fontSize = juce::jmin (15.0f, button.getHeight() * 0.75f);
-            g.setFont (fontSize);
-
-            g.setColour (button.findColour (juce::ToggleButton::textColourId));
-            g.drawFittedText (button.getButtonText(), button.getLocalBounds(), juce::Justification::centred, 1);
-        }
-    
 private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ButtonLookAndFeel)
 };

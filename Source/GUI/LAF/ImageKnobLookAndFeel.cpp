@@ -1,8 +1,6 @@
 
 #include "ImageKnobLookAndFeel.h"
 
-ImageKnobLookAndFeel::ImageKnobLookAndFeel() {}
-
 ImageKnobLookAndFeel::ImageKnobLookAndFeel(const juce::Image& img)
 {
     knobImage = img;

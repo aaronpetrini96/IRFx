@@ -30,7 +30,7 @@ public:
 
     void prepare(double sampleRate);
     void reset();
-    void process(juce::AudioBuffer<float>& buffer, int numSamples);
+    void process(juce::AudioBuffer<float>& buffer);
     void setSettings(const Settings& newSettings);
 
 private:

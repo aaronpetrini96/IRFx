@@ -51,14 +51,33 @@ public:
     //====================== DSP FUNCTIONS ======================
     void loadIR(int irIndex, const juce::File& irFile);
     void unloadIR(int irIndex);
-    void updateParams();
     void savePreset(const juce::File& file);
     void loadPreset(const juce::File& file);
     void setCurrentPresetName(const juce::String& name) {currentPresetName = name;}
     juce::String getCurrentPresetName() const {return currentPresetName;}
-    //======================= PARAMETER LAYOUT =======================
-    juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     juce::AudioProcessorValueTreeState apvts {*this, nullptr, "Parameters", createParameterLayout()};
+    juce::AudioParameterChoice* saturationModeParam {nullptr};
+    juce::AudioParameterBool* delaySyncParam {nullptr};
+    std::atomic<bool> clipFlagIn { false };
+    std::atomic<bool> clipFlagOut { false };
+    std::atomic<bool> irFilesChanged { false };
+    std::atomic<float> inputLevelLeft { 0.f }, inputLevelRight { 0.f };
+    std::atomic<float> outputLevelLeft { 0.f }, outputLevelRight { 0.f };
+
+private:
+    juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    void updateParams();
+    void restoreIRsFromState();
+    void processIRLoader(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
+    void processSaturation(juce::AudioBuffer<float>& buffer);
+    void processDelay(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
+    static void storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight, std::atomic<bool>& clipFlag, const juce::AudioBuffer<float>& buffer);
+
+    IRCutFilters irCutFilters;
+    ToneStackEQ toneStackInstance;
+    Saturation saturationInstance;
+    DelayProcessor delayInstance;
+
     //======================= PARAMETERS PTRS =======================
     //IR MODULE
     juce::AudioParameterFloat* lowCutFreqParam {nullptr};
@@ -80,13 +99,11 @@ public:
     juce::AudioParameterFloat* saturationDriveParam {nullptr};
     juce::AudioParameterFloat* saturationMixParam {nullptr};
     juce::AudioParameterBool* saturationBypassParam {nullptr};
-    juce::AudioParameterChoice* saturationModeParam {nullptr};
     //DELAY
     juce::AudioParameterFloat* delayMixParam {nullptr};
     juce::AudioParameterFloat* delayFeedbackParam {nullptr};
     juce::AudioParameterFloat* delayTimeParam {nullptr};
     juce::AudioParameterChoice* delayModeParam {nullptr};
-    juce::AudioParameterBool* delaySyncParam {nullptr};
     juce::AudioParameterChoice* delayNoteParam {nullptr};
     juce::AudioParameterBool* delayBypassParam{nullptr};
     //IN-OUT GAIN
@@ -107,24 +124,7 @@ public:
     //=======================
     juce::dsp::ProcessSpec spec;
     IRLoader irLoader1, irLoader2;
-    std::atomic<bool> clipFlagIn { false };
-    std::atomic<bool> clipFlagOut { false };
-    std::atomic<bool> irFilesChanged { false };
-    std::atomic<float> inputLevelLeft { 0.f }, inputLevelRight { 0.f };
-    std::atomic<float> outputLevelLeft { 0.f }, outputLevelRight { 0.f };
     juce::String currentPresetName;
-
-private:
-    void restoreIRsFromState();
-    void processIRLoader(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
-    void processSaturation(juce::AudioBuffer<float>& buffer);
-    void processDelay(juce::AudioBuffer<float>& buffer, bool outputIsStereo);
-    static void storeMaxLevel(std::atomic<float>& levelLeft, std::atomic<float>& levelRight, std::atomic<bool>& clipFlag, const juce::AudioBuffer<float>& buffer);
-
-    IRCutFilters irCutFilters;
-    ToneStackEQ toneStackInstance;
-    Saturation saturationInstance;
-    DelayProcessor delayInstance;
 
     AASmoothedCrossFade pluginBypassFade, irLoaderFade, toneStackBypassFade, saturationBypassFade, delayBypassFade;
     juce::AudioBuffer<float> dryBuffer;
