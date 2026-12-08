@@ -483,7 +483,7 @@ void IRFxAudioProcessorEditor::timerCallback()
     sat1Button.setToggleState(currentSatMode == 0, juce::dontSendNotification);
     sat2Button.setToggleState(currentSatMode == 1, juce::dontSendNotification);
     sat3Button.setToggleState(currentSatMode == 2, juce::dontSendNotification);
-
+    updateDelaySyncState();
 
     if (headerPanel.getOutputMonoStereoBox().getSelectedId() == 2)
     {
@@ -495,9 +495,6 @@ void IRFxAudioProcessorEditor::timerCallback()
         ir1PanSlider.setVisible(false);
         ir2PanSlider.setVisible(false);
     }
-
-
-
 
 // === Clipping light logic ===
 
